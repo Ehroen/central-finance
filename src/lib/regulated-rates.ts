@@ -1,4 +1,4 @@
-import type { RegulatedKind } from "./demo-data";
+import type { RegulatedKind } from "./types";
 
 // Taux et plafonds de l'épargne réglementée, en vigueur depuis le 1er août 2026.
 // Source : https://www.info.gouv.fr/public/index.php/actualite/augmentation-du-taux-du-livret-a-a-compter-du-1er-aout-2026

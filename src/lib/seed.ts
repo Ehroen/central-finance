@@ -1,66 +1,20 @@
-// Données fictives du POC. Leur forme suit le modèle de la fiche de cadrage :
-// membres, comptes (avec propriétaires et quote-parts) et relevés datés.
-// En phase 2, ces objets viendront de la base Supabase.
+// Données fictives de démonstration : 6 membres, leurs comptes, budgets et abonnements.
+// Elles servent de point de départ ; tout ce que la famille saisit ensuite est
+// sauvegardé dans le navigateur (voir store.tsx), puis dans Supabase en phase 2.
 
-export type Role = "admin" | "membre";
-
-export type Member = {
-  id: string;
-  name: string;
-  role: Role;
-  /** Seuil au-delà duquel l'argent du compte courant « dort ». */
-  idleThreshold: number;
-};
-
-export type Category =
-  | "immobilier"
-  | "assurance-vie"
-  | "bourse"
-  | "epargne-reglementee"
-  | "courant"
-  | "crypto"
-  | "credit";
-
-export type RegulatedKind = "livret-a" | "ldds" | "lep";
-
-export type Owner = { memberId: string; share: number };
-
-export type Statement = { date: string; balance: number };
-
-export type Account = {
-  id: string;
-  name: string;
-  institution: string;
-  category: Category;
-  regulated?: RegulatedKind;
-  owners: Owner[];
-  statements: Statement[];
-};
-
-export const CATEGORY_LABELS: Record<Category, string> = {
-  immobilier: "Immobilier",
-  "assurance-vie": "Assurance-vie",
-  bourse: "PEA et compte-titres",
-  "epargne-reglementee": "Épargne réglementée",
-  courant: "Comptes courants",
-  crypto: "Crypto",
-  credit: "Crédits",
-};
+import type { Account, BudgetMonth, Category, Data, Member, Owner, PropertyDetails, RegulatedKind, Statement, Subscription } from "./types";
 
 export const MEMBERS: Member[] = [
-  { id: "matthieu", name: "Matthieu", role: "admin", idleThreshold: 3000 },
-  { id: "anne", name: "Anne", role: "membre", idleThreshold: 3000 },
-  { id: "arthur", name: "Arthur", role: "membre", idleThreshold: 2000 },
-  { id: "jackie", name: "Jackie", role: "membre", idleThreshold: 3000 },
-  { id: "marguerite", name: "Marguerite", role: "membre", idleThreshold: 2000 },
-  { id: "henri", name: "Henri", role: "membre", idleThreshold: 1000 },
+  { id: "matthieu", name: "Matthieu", role: "admin", monthlyIncome: 4200, idleThreshold: 3000, emergencyMonths: 3 },
+  { id: "anne", name: "Anne", role: "membre", monthlyIncome: 3600, idleThreshold: 3000, emergencyMonths: 3 },
+  { id: "arthur", name: "Arthur", role: "membre", monthlyIncome: 2300, idleThreshold: 2000, emergencyMonths: 3 },
+  { id: "jackie", name: "Jackie", role: "membre", monthlyIncome: 2800, idleThreshold: 3000, emergencyMonths: 6 },
+  { id: "marguerite", name: "Marguerite", role: "membre", monthlyIncome: 1600, idleThreshold: 2000, emergencyMonths: 3 },
+  { id: "henri", name: "Henri", role: "membre", monthlyIncome: 1450, idleThreshold: 1000, emergencyMonths: 3 },
 ];
 
-/** Les 13 fins de mois du relevé, de décembre 2025 à décembre 2026. */
-export const MONTHS: string[] = Array.from({ length: 13 }, (_, i) => {
-  const d = new Date(Date.UTC(2025, 11 + i, 1));
-  return d.toISOString().slice(0, 10);
-});
+/** Les 13 relevés mensuels de démonstration, de décembre 2025 à décembre 2026. */
+const MONTHS: string[] = Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(2025, 11 + i, 1)).toISOString().slice(0, 10));
 
 type Seed = {
   id: string;
@@ -127,7 +81,12 @@ function buildStatements(seed: Seed): Statement[] {
   });
 }
 
-export const ACCOUNTS: Account[] = SEEDS.map((seed) => ({
+const PROPERTIES: Record<string, PropertyDetails> = {
+  rp: { kind: "maison", communeCode: "69034", communeName: "Caluire-et-Cuire", surface: 125, rooms: 5, condition: "correct", outdoor: true, poorEnergy: false, purchasePrice: 545000, purchaseYear: 2019, loanAccountId: "credit-rp" },
+  locatif: { kind: "appartement", communeCode: "69387", communeName: "Lyon 7e Arrondissement", surface: 40, rooms: 2, condition: "correct", outdoor: false, poorEnergy: false, purchasePrice: 182000, purchaseYear: 2018, loanAccountId: "credit-locatif" },
+};
+
+const ACCOUNTS: Account[] = SEEDS.map((seed) => ({
   id: seed.id,
   name: seed.name,
   institution: seed.institution,
@@ -135,4 +94,36 @@ export const ACCOUNTS: Account[] = SEEDS.map((seed) => ({
   regulated: seed.regulated,
   owners: seed.owners,
   statements: buildStatements(seed),
+  property: PROPERTIES[seed.id],
 }));
+
+const BUDGETS: BudgetMonth[] = [
+  { memberId: "matthieu", month: "2026-11-01", amounts: { logement: 1180, alimentation: 420, transport: 160, energie: 120, sante: 40, loisirs: 150, restaurants: 210, shopping: 180, voyages: 0, autres: 60 } },
+  { memberId: "matthieu", month: "2026-12-01", amounts: { logement: 1180, alimentation: 460, transport: 150, energie: 125, sante: 25, loisirs: 140, restaurants: 260, shopping: 340, voyages: 220, autres: 80 } },
+  { memberId: "anne", month: "2026-11-01", amounts: { logement: 1180, alimentation: 380, transport: 90, energie: 60, sante: 70, loisirs: 120, restaurants: 140, shopping: 160, autres: 40 } },
+  { memberId: "anne", month: "2026-12-01", amounts: { logement: 1180, alimentation: 410, transport: 95, energie: 60, sante: 30, loisirs: 180, restaurants: 160, shopping: 290, autres: 50 } },
+  { memberId: "arthur", month: "2026-12-01", amounts: { logement: 720, alimentation: 310, transport: 75, energie: 45, loisirs: 160, restaurants: 190, shopping: 120, autres: 30 } },
+  { memberId: "jackie", month: "2026-12-01", amounts: { logement: 850, alimentation: 360, transport: 140, energie: 90, sante: 60, loisirs: 90, restaurants: 80, shopping: 110, autres: 40 } },
+];
+
+const SUBSCRIPTIONS: Subscription[] = [
+  { id: "s1", memberId: "matthieu", name: "Netflix", amount: 13.49, frequency: "mensuel", category: "streaming" },
+  { id: "s2", memberId: "matthieu", name: "Disney+", amount: 9.99, frequency: "mensuel", category: "streaming" },
+  { id: "s3", memberId: "matthieu", name: "Canal+", amount: 27.99, frequency: "mensuel", category: "streaming" },
+  { id: "s4", memberId: "matthieu", name: "Spotify Famille", amount: 21.99, frequency: "mensuel", category: "musique" },
+  { id: "s5", memberId: "matthieu", name: "Forfait mobile", amount: 19.99, frequency: "mensuel", category: "telecom" },
+  { id: "s6", memberId: "matthieu", name: "Box internet", amount: 39.99, frequency: "mensuel", category: "telecom" },
+  { id: "s7", memberId: "matthieu", name: "Salle de sport", amount: 34.9, frequency: "mensuel", category: "sport" },
+  { id: "s8", memberId: "matthieu", name: "iCloud 2 To", amount: 9.99, frequency: "mensuel", category: "logiciel" },
+  { id: "s9", memberId: "anne", name: "Spotify Premium", amount: 11.12, frequency: "mensuel", category: "musique" },
+  { id: "s10", memberId: "anne", name: "Forfait mobile", amount: 15.99, frequency: "mensuel", category: "telecom" },
+  { id: "s11", memberId: "anne", name: "Abonnement presse", amount: 99, frequency: "annuel", category: "presse" },
+  { id: "s12", memberId: "anne", name: "Yoga", amount: 45, frequency: "mensuel", category: "sport" },
+  { id: "s13", memberId: "arthur", name: "Netflix", amount: 7.99, frequency: "mensuel", category: "streaming" },
+  { id: "s14", memberId: "arthur", name: "Forfait mobile", amount: 9.99, frequency: "mensuel", category: "telecom" },
+  { id: "s15", memberId: "arthur", name: "Abonnement jeux vidéo", amount: 16.99, frequency: "mensuel", category: "logiciel" },
+  { id: "s16", memberId: "jackie", name: "Forfait mobile", amount: 24.99, frequency: "mensuel", category: "telecom" },
+  { id: "s17", memberId: "jackie", name: "Assurance habitation", amount: 216, frequency: "annuel", category: "assurance" },
+];
+
+export const SEED_DATA: Data = { members: MEMBERS, accounts: ACCOUNTS, budgets: BUDGETS, subscriptions: SUBSCRIPTIONS };

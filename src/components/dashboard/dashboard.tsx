@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { CATEGORY_LABELS, MEMBERS, MONTHS } from "@/lib/demo-data";
 import { formatEuro, formatMonthLong } from "@/lib/format";
 import { insights } from "@/lib/insights";
-import { byCategory, memberLines, netWorthSeries, totals, type Scope } from "@/lib/portfolio";
+import { byCategory, latestMonth, memberLines, netWorthSeries, totals } from "@/lib/portfolio";
+import { useStore } from "@/lib/store";
+import { CATEGORY_LABELS } from "@/lib/types";
 import { Delta } from "@/components/ui/delta";
+import { ScopePicker } from "@/components/ui/scope-picker";
 import { Segmented } from "@/components/ui/segmented";
 import { EvolutionChart } from "./evolution-chart";
 
@@ -17,21 +19,18 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: "12", label: "1A" },
 ];
 
-const SCOPES = [{ value: "foyer", label: "Foyer" }, ...MEMBERS.map((m) => ({ value: m.id, label: m.name }))];
-
 export function Dashboard() {
-  const [scopeKey, setScopeKey] = useState("foyer");
+  const { data, scope, setScope } = useStore();
   const [period, setPeriod] = useState<Period>("12");
-  const scope: Scope = scopeKey === "foyer" ? null : scopeKey;
-  const scopeName = scope === null ? "du foyer" : `de ${MEMBERS.find((m) => m.id === scope)?.name}`;
+  const scopeName = scope === null ? "du foyer" : `de ${data.members.find((m) => m.id === scope)?.name}`;
 
-  const t = useMemo(() => totals(scope), [scope]);
-  const series = useMemo(() => netWorthSeries(scope).slice(-(Number(period) + 1)), [scope, period]);
-  const categories = useMemo(() => byCategory(scope), [scope]);
-  const pistes = useMemo(() => insights(scope).slice(0, 3), [scope]);
-  const members = useMemo(() => memberLines(), []);
-  const periodDelta = series[series.length - 1].value - series[0].value;
-  const lastMonth = formatMonthLong(MONTHS[MONTHS.length - 1]);
+  const t = useMemo(() => totals(data, scope), [data, scope]);
+  const series = useMemo(() => netWorthSeries(data, scope).slice(-(Number(period) + 1)), [data, scope, period]);
+  const categories = useMemo(() => byCategory(data, scope), [data, scope]);
+  const pistes = useMemo(() => insights(data, scope).slice(0, 3), [data, scope]);
+  const members = useMemo(() => memberLines(data), [data]);
+  const periodDelta = series.length > 1 ? series[series.length - 1].value - series[0].value : 0;
+  const lastMonth = formatMonthLong(latestMonth(data));
 
   return (
     <main className="flex flex-col gap-6">
@@ -47,7 +46,7 @@ export function Dashboard() {
           <Link href="/saisir" className="glass-pill px-7 py-3.5 text-base font-semibold">
             Saisir {lastMonth.split(" ")[0]}
           </Link>
-          <Segmented label="Périmètre" options={SCOPES} value={scopeKey} onChange={setScopeKey} />
+          <ScopePicker />
         </div>
       </header>
 
@@ -83,6 +82,9 @@ export function Dashboard() {
               </div>
             ))
           )}
+          <Link href="/pistes" className="glass-button mt-1 self-start">
+            Voir toutes les pistes
+          </Link>
           <p className="mt-auto text-xs text-white/50">Pistes informatives, pas des conseils en investissement.</p>
         </section>
       </div>
@@ -112,7 +114,7 @@ export function Dashboard() {
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => setScopeKey(m.id)}
+                  onClick={() => setScope(m.id)}
                   className="glass-tile flex cursor-pointer flex-col gap-1 p-3.5 text-left transition-colors hover:bg-white/10"
                 >
                   <span className="text-[13px] text-muted">{m.name}</span>
@@ -134,10 +136,10 @@ export function Dashboard() {
                 <span className="text-[13px] text-muted">Crédits</span>
                 <span className={`text-xl font-semibold ${t.debts < 0 ? "text-loss" : ""}`}>{formatEuro(t.debts)}</span>
               </div>
-              <button type="button" onClick={() => setScopeKey("foyer")} className="glass-tile flex cursor-pointer flex-col justify-center gap-1 p-3.5 text-left hover:bg-white/10">
-                <span className="text-[13px] text-muted">Revenir à</span>
-                <span className="text-xl font-semibold">Tout le foyer</span>
-              </button>
+              <Link href="/saisir" className="glass-tile flex flex-col justify-center gap-1 p-3.5 hover:bg-white/10">
+                <span className="text-[13px] text-muted">Mettre à jour</span>
+                <span className="text-xl font-semibold">Mes soldes</span>
+              </Link>
             </div>
           </section>
         )}

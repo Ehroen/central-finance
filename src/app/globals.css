@@ -112,3 +112,62 @@ body {
     transition: none !important;
   }
 }
+
+/* Champs de saisie en verre. */
+.glass-input {
+  width: 100%;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 10px 14px;
+  font-size: 15px;
+  color: #fff;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.glass-input:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+.glass-input:focus {
+  outline: none;
+  border-color: #c084fc;
+  background: rgba(255, 255, 255, 0.09);
+}
+.glass-input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+select.glass-input option {
+  background: #140e1e;
+  color: #fff;
+}
+input[type="number"].glass-input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bouton secondaire, discret. */
+.glass-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+.glass-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.glass-button[data-tone="danger"]:hover {
+  color: var(--cf-loss);
+  border-color: rgba(248, 113, 113, 0.5);
+}
+.glass-button[aria-pressed="true"] {
+  background: var(--cf-glass-strong);
+  color: #fff;
+  font-weight: 600;
+}

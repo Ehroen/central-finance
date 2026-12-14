@@ -2,23 +2,27 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useStore } from "@/lib/store";
 
 const LINKS = [
   { href: "/", label: "Accueil" },
-  { href: "/comptes", label: "Comptes" },
   { href: "/saisir", label: "Saisir" },
+  { href: "/comptes", label: "Comptes" },
+  { href: "/immobilier", label: "Immobilier" },
+  { href: "/budget", label: "Budget" },
   { href: "/pistes", label: "Pistes" },
   { href: "/foyer", label: "Foyer" },
 ];
 
 export function TopNav() {
   const pathname = usePathname();
+  const { data, me, setMe } = useStore();
   return (
     <nav aria-label="Navigation principale" className="flex flex-wrap items-center justify-between gap-4">
       <Link href="/" className="text-lg font-semibold tracking-tight">
         Central Finance
       </Link>
-      <div className="glass-panel order-3 flex w-full gap-1 overflow-x-auto !rounded-full p-1.5 sm:order-none sm:w-auto">
+      <div className="glass-panel order-3 flex w-full gap-1 overflow-x-auto !rounded-full p-1.5 lg:order-none lg:w-auto">
         {LINKS.map((l) => {
           const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
           return (
@@ -26,7 +30,7 @@ export function TopNav() {
               key={l.href}
               href={l.href}
               aria-current={active ? "page" : undefined}
-              className={`whitespace-nowrap rounded-full px-3.5 py-2.5 sm:px-5 text-sm transition-colors ${
+              className={`whitespace-nowrap rounded-full px-3.5 py-2.5 text-sm transition-colors sm:px-5 ${
                 active ? "bg-white/15 font-semibold text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)]" : "text-muted hover:text-white"
               }`}
             >
@@ -35,12 +39,18 @@ export function TopNav() {
           );
         })}
       </div>
-      <div
-        aria-label="Matthieu, admin du foyer"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10 font-semibold"
-      >
-        M
-      </div>
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <span className="hidden sm:inline">Connecté en tant que</span>
+        <span className="sr-only sm:hidden">Profil</span>
+        <select value={me.id} onChange={(e) => setMe(e.target.value)} className="glass-input !w-auto !rounded-full !py-2 font-semibold">
+          {data.members.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+              {m.role === "admin" ? " (admin)" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
     </nav>
   );
 }

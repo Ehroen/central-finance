@@ -1,0 +1,149 @@
+// Modèle de données de Central Finance. Il suit la fiche de cadrage et
+// deviendra le schéma de la base Supabase en phase 2.
+
+import type { CommunePrice } from "./estimation";
+
+export type Role = "admin" | "membre";
+
+export type Member = {
+  id: string;
+  name: string;
+  role: Role;
+  /** Revenu net mensuel, en euros. */
+  monthlyIncome: number;
+  /** Seuil au-delà duquel l'argent du compte courant « dort ». */
+  idleThreshold: number;
+  /** Nombre de mois de dépenses visés pour l'épargne de précaution. */
+  emergencyMonths: number;
+};
+
+export type Category =
+  | "immobilier"
+  | "assurance-vie"
+  | "bourse"
+  | "epargne-reglementee"
+  | "livret"
+  | "courant"
+  | "crypto"
+  | "credit";
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  immobilier: "Immobilier",
+  "assurance-vie": "Assurance-vie",
+  bourse: "PEA et compte-titres",
+  "epargne-reglementee": "Épargne réglementée",
+  livret: "Livrets bancaires",
+  courant: "Comptes courants",
+  crypto: "Crypto",
+  credit: "Crédits",
+};
+
+export const CATEGORY_ORDER: Category[] = ["immobilier", "assurance-vie", "bourse", "epargne-reglementee", "livret", "courant", "crypto", "credit"];
+
+export type RegulatedKind = "livret-a" | "ldds" | "lep";
+
+export type Owner = { memberId: string; share: number };
+
+/** Un relevé : le solde d'un compte à une date (le 1er du mois). */
+export type Statement = { date: string; balance: number };
+
+export type PropertyCondition = "a-renover" | "correct" | "renove";
+
+export type PropertyDetails = {
+  kind: "appartement" | "maison";
+  communeCode?: string;
+  communeName: string;
+  /** Prix de la commune au moment de l'estimation (gardé pour recalculer hors ligne). */
+  commune?: CommunePrice;
+  /** Prix au m² saisi à la main, prioritaire sur celui de la commune. */
+  manualPricePerM2?: number;
+  surface: number;
+  rooms?: number;
+  condition: PropertyCondition;
+  outdoor: boolean;
+  poorEnergy: boolean;
+  purchasePrice?: number;
+  purchaseYear?: number;
+  /** Crédit qui finance ce bien, pour afficher la part réellement possédée. */
+  loanAccountId?: string;
+  /** Dernière estimation calculée. */
+  estimate?: { pricePerM2: number; low: number; mid: number; high: number; year: number; source: string; date: string };
+};
+
+export type Account = {
+  id: string;
+  name: string;
+  institution: string;
+  category: Category;
+  regulated?: RegulatedKind;
+  owners: Owner[];
+  statements: Statement[];
+  property?: PropertyDetails;
+};
+
+export type BudgetCategory =
+  | "logement"
+  | "alimentation"
+  | "transport"
+  | "energie"
+  | "sante"
+  | "loisirs"
+  | "restaurants"
+  | "shopping"
+  | "voyages"
+  | "autres";
+
+export type BudgetKind = "besoin" | "envie";
+
+export const BUDGET_CATEGORIES: { id: BudgetCategory; label: string; kind: BudgetKind; color: string }[] = [
+  { id: "logement", label: "Logement", kind: "besoin", color: "#c4b5fd" },
+  { id: "alimentation", label: "Alimentation", kind: "besoin", color: "#a78bfa" },
+  { id: "transport", label: "Transports", kind: "besoin", color: "#818cf8" },
+  { id: "energie", label: "Énergie et télécom", kind: "besoin", color: "#93c5fd" },
+  { id: "sante", label: "Santé", kind: "besoin", color: "#67e8f9" },
+  { id: "loisirs", label: "Loisirs", kind: "envie", color: "#f0abfc" },
+  { id: "restaurants", label: "Restaurants", kind: "envie", color: "#f9a8d4" },
+  { id: "shopping", label: "Shopping", kind: "envie", color: "#fda4af" },
+  { id: "voyages", label: "Voyages", kind: "envie", color: "#fdba74" },
+  { id: "autres", label: "Autres", kind: "envie", color: "#d4d4d8" },
+];
+
+/** Dépenses d'un membre pour un mois, par catégorie. */
+export type BudgetMonth = {
+  memberId: string;
+  month: string;
+  amounts: Partial<Record<BudgetCategory, number>>;
+};
+
+export type SubscriptionCategory = "streaming" | "musique" | "telecom" | "sport" | "logiciel" | "presse" | "assurance" | "autre";
+
+export const SUBSCRIPTION_CATEGORIES: Record<SubscriptionCategory, string> = {
+  streaming: "Streaming vidéo",
+  musique: "Musique",
+  telecom: "Téléphone et internet",
+  sport: "Sport",
+  logiciel: "Logiciels et cloud",
+  presse: "Presse",
+  assurance: "Assurances",
+  autre: "Autre",
+};
+
+export type Subscription = {
+  id: string;
+  memberId: string;
+  name: string;
+  amount: number;
+  frequency: "mensuel" | "annuel";
+  category: SubscriptionCategory;
+};
+
+export type Data = {
+  members: Member[];
+  accounts: Account[];
+  budgets: BudgetMonth[];
+  subscriptions: Subscription[];
+};
+
+export function monthlyCost(s: Subscription): number {
+  return s.frequency === "mensuel" ? s.amount : s.amount / 12;
+}
