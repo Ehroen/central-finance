@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+/*
+ * Direction artistique G · Aurore
+ * Fond noir violet, vagues aux bords lumineux, panneaux de verre très transparents.
+ * Vert pour ce qui monte, rouge pour ce qui baisse.
+ */
+:root {
+  --cf-ink: #07050b;
+  --cf-text: #f8f7fa;
+  --cf-text-muted: rgba(255, 255, 255, 0.72);
+  --cf-gain: #3ddc97;
+  --cf-loss: #f87171;
+  --cf-glass: rgba(255, 255, 255, 0.05);
+  --cf-glass-strong: rgba(255, 255, 255, 0.14);
+  --cf-glass-border: rgba(255, 255, 255, 0.14);
+}
+
+@theme inline {
+  --color-ink: var(--cf-ink);
+  --color-text: var(--cf-text);
+  --color-muted: var(--cf-text-muted);
+  --color-gain: var(--cf-gain);
+  --color-loss: var(--cf-loss);
+  --font-sans: var(--font-inter);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--cf-ink);
+  color: var(--cf-text);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+
+/* Panneau de verre : la surface de base de toute l'interface. */
+.glass-panel {
+  background: var(--cf-glass);
+  border: 1px solid var(--cf-glass-border);
+  border-radius: 32px;
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+/* Tuile à l'intérieur d'un panneau. */
+.glass-tile {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 20px;
+}
+
+/* Bouton pilule en verre, l'action principale. */
+.glass-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.6),
+    inset 0 -10px 18px rgba(192, 132, 252, 0.22),
+    0 14px 34px rgba(0, 0, 0, 0.45);
+  transition: background 160ms ease, transform 160ms ease;
+}
+.glass-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.glass-pill:active {
+  transform: scale(0.98);
+}
+
+/* Groupe de choix (périmètre, période). */
+.glass-segment {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--cf-glass-border);
+}
+.glass-segment button {
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--cf-text-muted);
+  transition: background 160ms ease, color 160ms ease;
+  cursor: pointer;
+}
+.glass-segment button[aria-pressed="true"] {
+  background: var(--cf-glass-strong);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+:focus-visible {
+  outline: 2px solid #c084fc;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
