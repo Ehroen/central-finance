@@ -185,5 +185,7 @@ input[type="number"].glass-input {
 
 /* Barre collée en bas d'écran : presque opaque, le contenu défile dessous. */
 .glass-bar {
-  background: rgba(16, 11, 26, 0.95);
+  background: #100b1a;
+  position: sticky;
+  z-index: 10;
 }
