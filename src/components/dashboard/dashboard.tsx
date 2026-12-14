@@ -10,6 +10,9 @@ import { CATEGORY_LABELS } from "@/lib/types";
 import { Delta } from "@/components/ui/delta";
 import { ScopePicker } from "@/components/ui/scope-picker";
 import { Segmented } from "@/components/ui/segmented";
+import { Goals } from "@/components/objectifs/goals";
+import { cashflow, budgetAmounts } from "@/lib/budget";
+import { BUDGET_CATEGORIES } from "@/lib/types";
 import { EvolutionChart } from "./evolution-chart";
 
 type Period = "3" | "6" | "12";
@@ -90,6 +93,13 @@ export function Dashboard() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
+        <MonthSummary />
+        <div className="min-w-0 lg:col-span-2">
+          <Goals />
+        </div>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
         <section aria-labelledby="cat" className="glass-panel flex flex-col gap-3 p-7 text-sm">
           <h2 id="cat" className="mb-1 text-[17px] font-semibold">Par catégorie</h2>
           {categories.map((c) => (
@@ -145,5 +155,63 @@ export function Dashboard() {
         )}
       </div>
     </main>
+  );
+}
+
+/** Le mois en cours en un coup d'œil : entrées, dépenses, reste, et les catégories qui dépassent. */
+function MonthSummary() {
+  const { data, scope } = useStore();
+  const month = latestMonth(data);
+  const f = cashflow(data, scope, month);
+  // Plafonds personnels : on les compare membre par membre.
+  const over = data.members
+    .filter((m) => scope === null || m.id === scope)
+    .flatMap((m) => {
+      const mine = budgetAmounts(data, m.id, month);
+      return BUDGET_CATEGORIES.filter((c) => {
+        const cap = m.budgetTargets?.[c.id];
+        return cap !== undefined && (mine[c.id] ?? 0) > cap;
+      }).map((c) => ({ key: `${m.id}-${c.id}`, label: scope === null ? `${c.label} · ${m.name}` : c.label, excess: (mine[c.id] ?? 0) - (m.budgetTargets?.[c.id] ?? 0) }));
+    });
+  const rows = [
+    { label: "Entrées", value: f.income, tone: "text-gain" },
+    { label: "Dépenses", value: -f.spent, tone: "" },
+  ];
+  return (
+    <section aria-labelledby="mois" className="glass-panel flex flex-col gap-4 p-7">
+      <h2 id="mois" className="text-[17px] font-semibold">
+        Budget de {formatMonthLong(month)}
+      </h2>
+      <div className="flex flex-col gap-2 text-sm">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-baseline justify-between">
+            <span className="text-muted">{r.label}</span>
+            <span className={`font-semibold ${r.tone}`}>{formatEuro(Math.round(r.value))}</span>
+          </div>
+        ))}
+        <div className="flex items-baseline justify-between border-t border-white/10 pt-2">
+          <span>Reste</span>
+          <span className={`text-xl font-bold ${f.rest < 0 ? "text-loss" : ""}`}>{formatEuro(Math.round(f.rest))}</span>
+        </div>
+      </div>
+      {over.length > 0 ? (
+        <div className="flex flex-col gap-1.5 rounded-2xl bg-[rgba(248,113,113,0.1)] p-3.5 text-[13px]">
+          <span className="font-semibold text-loss">Plafonds dépassés</span>
+          {over.slice(0, 4).map((o) => (
+            <span key={o.key} className="flex justify-between gap-3">
+              <span>{o.label}</span>
+              <span className="text-loss">+{formatEuro(Math.round(o.excess))}</span>
+            </span>
+          ))}
+        </div>
+      ) : f.known ? (
+        <p className="text-[13px] text-muted">Aucun plafond dépassé ce mois-ci.</p>
+      ) : (
+        <p className="text-[13px] text-muted">Aucune dépense saisie ce mois-ci.</p>
+      )}
+      <Link href="/budget" className="glass-button mt-auto self-start">
+        Ajouter une dépense
+      </Link>
+    </section>
   );
 }

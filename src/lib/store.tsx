@@ -6,7 +6,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { SEED_DATA } from "./seed";
-import type { Account, BudgetCategory, Data, Member, Subscription } from "./types";
+import type { Account, BudgetCategory, Data, Goal, Member, Subscription, Transaction } from "./types";
 import type { Scope } from "./portfolio";
 
 const STORAGE_KEY = "central-finance:data:v1";
@@ -40,6 +40,11 @@ type Store = {
   saveSubscription: (sub: Omit<Subscription, "id"> & { id?: string }) => void;
   deleteSubscription: (id: string) => void;
   clearBudget: (memberId: string, month: string) => void;
+  setBudgetTarget: (memberId: string, category: BudgetCategory, amount: number | null) => void;
+  addTransaction: (t: Omit<Transaction, "id">) => void;
+  deleteTransaction: (id: string) => void;
+  saveGoal: (goal: Omit<Goal, "id"> & { id?: string }) => void;
+  deleteGoal: (id: string) => void;
   resetDemo: () => void;
   prefs: Prefs;
   setPrefs: (patch: Partial<Prefs>) => void;
@@ -63,7 +68,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const savedUser = localStorage.getItem(USER_KEY);
       const savedPrefs = localStorage.getItem(PREFS_KEY);
       /* eslint-disable react-hooks/set-state-in-effect -- synchronisation unique avec le stockage du navigateur */
-      if (saved) setData(JSON.parse(saved) as Data);
+      if (saved) setData(migrate(JSON.parse(saved) as Partial<Data>));
       if (savedUser) setMeId(savedUser);
       if (savedPrefs) setPrefsState({ ...DEFAULT_PREFS, ...(JSON.parse(savedPrefs) as Partial<Prefs>) });
       /* eslint-enable react-hooks/set-state-in-effect */
@@ -144,6 +149,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (sub.id) return { ...d, subscriptions: d.subscriptions.map((s) => (s.id === sub.id ? { ...s, ...sub, id: s.id } : s)) };
           return { ...d, subscriptions: [...d.subscriptions, { ...sub, id: newId("abo") }] };
         }),
+      setBudgetTarget: (memberId, category, amount) =>
+        update((d) => ({
+          ...d,
+          members: d.members.map((m) => {
+            if (m.id !== memberId) return m;
+            const targets = { ...m.budgetTargets };
+            if (amount && amount > 0) targets[category] = amount;
+            else delete targets[category];
+            return { ...m, budgetTargets: targets };
+          }),
+        })),
+      addTransaction: (t) => update((d) => ({ ...d, transactions: [...d.transactions, { ...t, id: newId("mvt") }] })),
+      deleteTransaction: (id) => update((d) => ({ ...d, transactions: d.transactions.filter((t) => t.id !== id) })),
+      saveGoal: (goal) =>
+        update((d) => {
+          if (goal.id) return { ...d, goals: d.goals.map((g) => (g.id === goal.id ? { ...g, ...goal, id: g.id } : g)) };
+          return { ...d, goals: [...d.goals, { ...goal, id: newId("objectif") }] };
+        }),
+      deleteGoal: (id) => update((d) => ({ ...d, goals: d.goals.filter((g) => g.id !== id) })),
       clearBudget: (memberId, month) => update((d) => ({ ...d, budgets: d.budgets.filter((b) => !(b.memberId === memberId && b.month === month)) })),
       deleteSubscription: (id) => update((d) => ({ ...d, subscriptions: d.subscriptions.filter((s) => s.id !== id) })),
       resetDemo: () => {
@@ -156,6 +180,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [data, meId, adminScope, update, prefs]);
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+}
+
+/** Complète une sauvegarde d'une version précédente avec les nouveautés. */
+function migrate(saved: Partial<Data>): Data {
+  const fresh = !saved.transactions;
+  return {
+    ...SEED_DATA,
+    ...saved,
+    // Les dépenses de décembre de Matthieu passent en détail dans les données de démonstration.
+    budgets: (saved.budgets ?? SEED_DATA.budgets).filter((b) => !(fresh && b.memberId === "matthieu" && b.month === "2026-12-01")),
+    members: (saved.members ?? SEED_DATA.members).map((m) => ({ ...m, budgetTargets: m.budgetTargets ?? SEED_DATA.members.find((x) => x.id === m.id)?.budgetTargets })),
+    transactions: saved.transactions ?? SEED_DATA.transactions,
+    goals: saved.goals ?? SEED_DATA.goals,
+    subscriptions: (saved.subscriptions ?? SEED_DATA.subscriptions).map((s) => ({ ...s, day: s.day ?? SEED_DATA.subscriptions.find((x) => x.id === s.id)?.day })),
+  };
 }
 
 export function useStore(): Store {

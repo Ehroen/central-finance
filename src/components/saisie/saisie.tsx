@@ -11,6 +11,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopePicker } from "@/components/ui/scope-picker";
 import { Segmented } from "@/components/ui/segmented";
+import { PatrimoineNav } from "@/components/ui/patrimoine-nav";
 
 const MARKET = new Set(["bourse", "crypto", "immobilier"]);
 
@@ -28,6 +29,7 @@ export function Saisie() {
 
   return (
     <main className="flex flex-col gap-6">
+      <PatrimoineNav />
       <PageHeader
         title="Saisie du mois"
         subtitle={

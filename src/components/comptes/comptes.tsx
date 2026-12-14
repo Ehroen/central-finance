@@ -12,6 +12,7 @@ import { Delta } from "@/components/ui/delta";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopePicker } from "@/components/ui/scope-picker";
 import { AccountForm } from "./account-form";
+import { PatrimoineNav } from "@/components/ui/patrimoine-nav";
 
 export function Comptes() {
   const { data, scope } = useStore();
@@ -24,6 +25,7 @@ export function Comptes() {
 
   return (
     <main className="flex flex-col gap-6">
+      <PatrimoineNav />
       <PageHeader title="Comptes" subtitle={`${accounts.length} comptes · soldes au ${formatMonthLong(month)}`}>
         <ScopePicker />
         <button type="button" className="glass-pill px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>

@@ -5,13 +5,11 @@ import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 
 const LINKS = [
-  { href: "/", label: "Accueil" },
-  { href: "/saisir", label: "Saisir" },
-  { href: "/comptes", label: "Comptes" },
-  { href: "/immobilier", label: "Immobilier" },
-  { href: "/budget", label: "Budget" },
-  { href: "/pistes", label: "Pistes" },
-  { href: "/foyer", label: "Foyer" },
+  { href: "/", label: "Accueil", match: ["/"] },
+  { href: "/budget", label: "Budget", match: ["/budget"] },
+  { href: "/comptes", label: "Patrimoine", match: ["/comptes", "/immobilier", "/saisir"] },
+  { href: "/pistes", label: "Pistes", match: ["/pistes"] },
+  { href: "/foyer", label: "Foyer", match: ["/foyer"] },
 ];
 
 export function TopNav() {
@@ -24,7 +22,7 @@ export function TopNav() {
       </Link>
       <div className="glass-panel order-3 flex w-full gap-1 overflow-x-auto !rounded-full p-1.5 lg:order-none lg:w-auto">
         {LINKS.map((l) => {
-          const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+          const active = l.href === "/" ? pathname === "/" : l.match.some((m) => pathname.startsWith(m));
           return (
             <Link
               key={l.href}

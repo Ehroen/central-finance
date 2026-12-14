@@ -1,7 +1,7 @@
-import { budgetAmounts, hasBudget, split, subscriptionsOf, subscriptionsMonthly } from "./budget";
+import { averageBefore, budgetAmounts, goalProgress, hasBudget, split, subscriptionsOf, subscriptionsMonthly } from "./budget";
 import { accountsFor, balanceAt, latestMonth, type Scope } from "./portfolio";
 import { REGULATED } from "./regulated-rates";
-import { monthlyCost, type Account, type Data, type Member } from "./types";
+import { BUDGET_CATEGORIES, monthlyCost, type Account, type Data, type Member } from "./types";
 
 // Pistes v1 : des règles simples et expliquées, calculées à partir du revenu,
 // du budget, des abonnements et des soldes. Ce sont des pistes informatives,
@@ -168,6 +168,52 @@ function memberInsights(data: Data, member: Member): Insight[] {
         title: `Taux d'épargne de ${who} : ${pct(s.ratios.epargne)}`,
         detail: "Moins de 10 % du revenu mis de côté ce mois-ci. Les postes les plus lourds sont dans la roue budgétaire.",
         priority: 65,
+      });
+    }
+  }
+
+  // 6 bis. Plafonds dépassés et dépenses inhabituelles, comme les alertes des applis de budget.
+  if (budgetKnown) {
+    const spent = budgetAmounts(data, member.id, month);
+    for (const c of BUDGET_CATEGORIES) {
+      const value = spent[c.id] ?? 0;
+      const cap = member.budgetTargets?.[c.id];
+      if (cap && value > cap) {
+        out.push({
+          id: id(`plafond-${c.id}`),
+          memberId: member.id,
+          topic: "budget",
+          title: `${c.label} : plafond dépassé de ${fmt(value - cap)}`,
+          detail: `${who} a dépensé ${fmt(value)} pour un plafond de ${fmt(cap)} ce mois-ci.`,
+          priority: 70,
+        });
+        continue;
+      }
+      const avg = averageBefore(data, member.id, month, c.id);
+      if (avg !== null && avg > 0 && value > avg * 1.4 && value - avg >= 60) {
+        out.push({
+          id: id(`hausse-${c.id}`),
+          memberId: member.id,
+          topic: "budget",
+          title: `${c.label} : ${fmt(value - avg)} de plus que d'habitude`,
+          detail: `${fmt(value)} ce mois-ci contre ${fmt(avg)} en moyenne sur les mois précédents (${who}).`,
+          priority: 50,
+        });
+      }
+    }
+  }
+
+  // 6 ter. Objectifs d'épargne en retard sur la capacité d'épargne.
+  for (const g of data.goals.filter((x) => x.memberId === member.id)) {
+    const p = goalProgress(data, g);
+    if (p.perMonth && capacity > 0 && p.perMonth > capacity) {
+      out.push({
+        id: id(`objectif-${g.id}`),
+        memberId: member.id,
+        topic: "epargne",
+        title: `Objectif « ${g.name} » : ${fmt(p.perMonth)} par mois nécessaires`,
+        detail: `C'est plus que la capacité d'épargne actuelle de ${who} (${fmt(capacity)}). Repousser l'échéance ou revoir le montant.`,
+        priority: 60,
       });
     }
   }

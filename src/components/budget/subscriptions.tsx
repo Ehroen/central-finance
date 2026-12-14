@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { subscriptionsOf } from "@/lib/budget";
+import { subscriptionsOf, upcomingDebits } from "@/lib/budget";
 import { formatEuro } from "@/lib/format";
 import { insights } from "@/lib/insights";
 import { useStore } from "@/lib/store";
+import { useToday } from "@/lib/use-today";
 import { monthlyCost, SUBSCRIPTION_CATEGORIES, type Subscription, type SubscriptionCategory } from "@/lib/types";
 import { Delta } from "@/components/ui/delta";
 import { MoneyInput } from "@/components/ui/money-input";
 
-type Draft = { id?: string; memberId: string; name: string; amount: number | ""; frequency: Subscription["frequency"]; category: SubscriptionCategory };
+type Draft = { id?: string; memberId: string; name: string; amount: number | ""; frequency: Subscription["frequency"]; category: SubscriptionCategory; day: number | "" };
 
 export function Subscriptions() {
   const { data, scope, me, isAdmin, saveSubscription, deleteSubscription } = useStore();
@@ -20,12 +21,18 @@ export function Subscriptions() {
   const owner = (id: string) => data.members.find((m) => m.id === id)?.name ?? "?";
   const canEdit = (s: Subscription) => isAdmin || s.memberId === me.id;
 
-  const blank = (): Draft => ({ memberId: scope ?? me.id, name: "", amount: "", frequency: "mensuel", category: "streaming" });
+  const blank = (): Draft => ({ memberId: scope ?? me.id, name: "", amount: "", frequency: "mensuel", category: "streaming", day: "" });
+  const today = useToday();
+  const { monthly: debits } = upcomingDebits(data, scope);
+  const todayDay = today ? Number(today.slice(8, 10)) : 0;
+  // Les prochains prélèvements sur 30 jours : d'abord ceux qui restent ce mois-ci, puis le mois suivant.
+  const upcoming = [...debits.filter((s) => (s.day ?? 0) >= todayDay), ...debits.filter((s) => (s.day ?? 0) < todayDay)].slice(0, 8);
+  const restOfMonth = debits.filter((s) => (s.day ?? 0) >= todayDay).reduce((a, s) => a + s.amount, 0);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft || !draft.name.trim() || draft.amount === "") return;
-    saveSubscription({ ...draft, name: draft.name.trim(), amount: Number(draft.amount) });
+    saveSubscription({ ...draft, name: draft.name.trim(), amount: Number(draft.amount), day: draft.day === "" ? undefined : Math.min(31, Math.max(1, Number(draft.day))) });
     setDraft(null);
   };
 
@@ -52,6 +59,10 @@ export function Subscriptions() {
             <input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="glass-input" placeholder="Netflix, salle de sport…" />
           </label>
           <MoneyInput label="Montant" value={draft.amount} onChange={(v) => setDraft({ ...draft, amount: v })} />
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[13px] text-muted">Jour du prélèvement</span>
+            <input type="number" min={1} max={31} value={draft.day} placeholder="1 à 31" onChange={(e) => setDraft({ ...draft, day: e.target.value === "" ? "" : Number(e.target.value) })} className="glass-input text-right" />
+          </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] text-muted">Fréquence</span>
             <select value={draft.frequency} onChange={(e) => setDraft({ ...draft, frequency: e.target.value as Draft["frequency"] })} className="glass-input">
@@ -92,6 +103,29 @@ export function Subscriptions() {
         </form>
       ) : null}
 
+      {upcoming.length > 0 && today ? (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-[15px] font-semibold">Prochains prélèvements</h3>
+            <span className="text-[13px] text-muted">Encore {formatEuro2(restOfMonth)} d&apos;ici la fin du mois</span>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {upcoming.map((s) => (
+              <li key={s.id} className="glass-tile flex items-center gap-3 p-3">
+                <span className="flex size-10 shrink-0 flex-col items-center justify-center rounded-xl bg-white/10 leading-none">
+                  <span className="text-[15px] font-bold">{s.day ?? "?"}</span>
+                  <span className="text-[10px] uppercase text-muted">{(s.day ?? 0) >= todayDay ? "ce mois" : "suivant"}</span>
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-semibold">{s.name}</span>
+                  <span className="text-[13px] text-muted">{formatEuro2(s.amount)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {tips.length > 0 ? (
         <div className="grid gap-3 md:grid-cols-2">
           {tips.map((t) => (
@@ -111,12 +145,13 @@ export function Subscriptions() {
         </div>
       ) : null}
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="text-left text-[13px] text-muted">
               <th className="py-2 font-normal">Abonnement</th>
               <th className="py-2 font-normal">Catégorie</th>
+              <th className="py-2 font-normal">Prélevé</th>
               {scope === null ? <th className="py-2 font-normal">Payé par</th> : null}
               <th className="py-2 text-right font-normal">Par mois</th>
               <th className="py-2 text-right font-normal">Par an</th>
@@ -130,13 +165,14 @@ export function Subscriptions() {
               <tr key={s.id} className="border-t border-white/10">
                 <td className="py-3 font-semibold">{s.name}</td>
                 <td className="py-3 text-muted">{SUBSCRIPTION_CATEGORIES[s.category]}</td>
+                <td className="py-3 text-muted">{s.day ? `le ${s.day}` : "—"}</td>
                 {scope === null ? <td className="py-3 text-muted">{owner(s.memberId)}</td> : null}
                 <td className="py-3 text-right">{formatEuro2(monthlyCost(s))}</td>
                 <td className="py-3 text-right text-muted">{formatEuro(Math.round(monthlyCost(s) * 12))}</td>
                 <td className="py-3 text-right">
                   {canEdit(s) ? (
                     <span className="inline-flex gap-2">
-                      <button type="button" className="glass-button !px-3 !py-1.5 text-[13px]" onClick={() => setDraft({ ...s })}>
+                      <button type="button" className="glass-button !px-3 !py-1.5 text-[13px]" onClick={() => setDraft({ ...s, day: s.day ?? "" })}>
                         Modifier
                       </button>
                       <button type="button" className="glass-button !px-3 !py-1.5 text-[13px]" data-tone="danger" onClick={() => deleteSubscription(s.id)} aria-label={`Supprimer ${s.name}`}>

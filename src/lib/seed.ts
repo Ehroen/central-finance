@@ -2,11 +2,19 @@
 // Elles servent de point de départ ; tout ce que la famille saisit ensuite est
 // sauvegardé dans le navigateur (voir store.tsx), puis dans Supabase en phase 2.
 
-import type { Account, BudgetMonth, Category, Data, Member, Owner, PropertyDetails, RegulatedKind, Statement, Subscription } from "./types";
+import type { Account, BudgetMonth, Category, Data, Goal, Member, Owner, PropertyDetails, RegulatedKind, Statement, Subscription, Transaction } from "./types";
 
 export const MEMBERS: Member[] = [
-  { id: "matthieu", name: "Matthieu", role: "admin", monthlyIncome: 4200, idleThreshold: 3000, emergencyMonths: 3 },
-  { id: "anne", name: "Anne", role: "membre", monthlyIncome: 3600, idleThreshold: 3000, emergencyMonths: 3 },
+  {
+    id: "matthieu",
+    name: "Matthieu",
+    role: "admin",
+    monthlyIncome: 4200,
+    idleThreshold: 3000,
+    emergencyMonths: 3,
+    budgetTargets: { alimentation: 450, restaurants: 200, shopping: 250, loisirs: 200, voyages: 300 },
+  },
+  { id: "anne", name: "Anne", role: "membre", monthlyIncome: 3600, idleThreshold: 3000, emergencyMonths: 3, budgetTargets: { shopping: 200, restaurants: 180 } },
   { id: "arthur", name: "Arthur", role: "membre", monthlyIncome: 2300, idleThreshold: 2000, emergencyMonths: 3 },
   { id: "jackie", name: "Jackie", role: "membre", monthlyIncome: 2800, idleThreshold: 3000, emergencyMonths: 6 },
   { id: "marguerite", name: "Marguerite", role: "membre", monthlyIncome: 1600, idleThreshold: 2000, emergencyMonths: 3 },
@@ -98,8 +106,11 @@ const ACCOUNTS: Account[] = SEEDS.map((seed) => ({
 }));
 
 const BUDGETS: BudgetMonth[] = [
+  { memberId: "matthieu", month: "2026-09-01", amounts: { logement: 1180, alimentation: 440, transport: 170, energie: 110, sante: 30, loisirs: 120, restaurants: 180, shopping: 150, voyages: 0, autres: 70 } },
+  { memberId: "matthieu", month: "2026-10-01", amounts: { logement: 1180, alimentation: 430, transport: 140, energie: 115, sante: 60, loisirs: 160, restaurants: 190, shopping: 170, voyages: 0, autres: 50 } },
+  { memberId: "anne", month: "2026-09-01", amounts: { logement: 1180, alimentation: 370, transport: 85, energie: 60, sante: 40, loisirs: 110, restaurants: 120, shopping: 150, autres: 30 } },
+  { memberId: "anne", month: "2026-10-01", amounts: { logement: 1180, alimentation: 395, transport: 90, energie: 60, sante: 20, loisirs: 140, restaurants: 150, shopping: 170, autres: 45 } },
   { memberId: "matthieu", month: "2026-11-01", amounts: { logement: 1180, alimentation: 420, transport: 160, energie: 120, sante: 40, loisirs: 150, restaurants: 210, shopping: 180, voyages: 0, autres: 60 } },
-  { memberId: "matthieu", month: "2026-12-01", amounts: { logement: 1180, alimentation: 460, transport: 150, energie: 125, sante: 25, loisirs: 140, restaurants: 260, shopping: 340, voyages: 220, autres: 80 } },
   { memberId: "anne", month: "2026-11-01", amounts: { logement: 1180, alimentation: 380, transport: 90, energie: 60, sante: 70, loisirs: 120, restaurants: 140, shopping: 160, autres: 40 } },
   { memberId: "anne", month: "2026-12-01", amounts: { logement: 1180, alimentation: 410, transport: 95, energie: 60, sante: 30, loisirs: 180, restaurants: 160, shopping: 290, autres: 50 } },
   { memberId: "arthur", month: "2026-12-01", amounts: { logement: 720, alimentation: 310, transport: 75, energie: 45, loisirs: 160, restaurants: 190, shopping: 120, autres: 30 } },
@@ -107,23 +118,60 @@ const BUDGETS: BudgetMonth[] = [
 ];
 
 const SUBSCRIPTIONS: Subscription[] = [
-  { id: "s1", memberId: "matthieu", name: "Netflix", amount: 13.49, frequency: "mensuel", category: "streaming" },
-  { id: "s2", memberId: "matthieu", name: "Disney+", amount: 9.99, frequency: "mensuel", category: "streaming" },
-  { id: "s3", memberId: "matthieu", name: "Canal+", amount: 27.99, frequency: "mensuel", category: "streaming" },
-  { id: "s4", memberId: "matthieu", name: "Spotify Famille", amount: 21.99, frequency: "mensuel", category: "musique" },
-  { id: "s5", memberId: "matthieu", name: "Forfait mobile", amount: 19.99, frequency: "mensuel", category: "telecom" },
-  { id: "s6", memberId: "matthieu", name: "Box internet", amount: 39.99, frequency: "mensuel", category: "telecom" },
-  { id: "s7", memberId: "matthieu", name: "Salle de sport", amount: 34.9, frequency: "mensuel", category: "sport" },
-  { id: "s8", memberId: "matthieu", name: "iCloud 2 To", amount: 9.99, frequency: "mensuel", category: "logiciel" },
-  { id: "s9", memberId: "anne", name: "Spotify Premium", amount: 11.12, frequency: "mensuel", category: "musique" },
-  { id: "s10", memberId: "anne", name: "Forfait mobile", amount: 15.99, frequency: "mensuel", category: "telecom" },
-  { id: "s11", memberId: "anne", name: "Abonnement presse", amount: 99, frequency: "annuel", category: "presse" },
-  { id: "s12", memberId: "anne", name: "Yoga", amount: 45, frequency: "mensuel", category: "sport" },
-  { id: "s13", memberId: "arthur", name: "Netflix", amount: 7.99, frequency: "mensuel", category: "streaming" },
-  { id: "s14", memberId: "arthur", name: "Forfait mobile", amount: 9.99, frequency: "mensuel", category: "telecom" },
-  { id: "s15", memberId: "arthur", name: "Abonnement jeux vidéo", amount: 16.99, frequency: "mensuel", category: "logiciel" },
-  { id: "s16", memberId: "jackie", name: "Forfait mobile", amount: 24.99, frequency: "mensuel", category: "telecom" },
-  { id: "s17", memberId: "jackie", name: "Assurance habitation", amount: 216, frequency: "annuel", category: "assurance" },
+  { id: "s1", memberId: "matthieu", name: "Netflix", amount: 13.49, frequency: "mensuel", category: "streaming", day: 5 },
+  { id: "s2", memberId: "matthieu", name: "Disney+", amount: 9.99, frequency: "mensuel", category: "streaming", day: 12 },
+  { id: "s3", memberId: "matthieu", name: "Canal+", amount: 27.99, frequency: "mensuel", category: "streaming", day: 20 },
+  { id: "s4", memberId: "matthieu", name: "Spotify Famille", amount: 21.99, frequency: "mensuel", category: "musique", day: 3 },
+  { id: "s5", memberId: "matthieu", name: "Forfait mobile", amount: 19.99, frequency: "mensuel", category: "telecom", day: 8 },
+  { id: "s6", memberId: "matthieu", name: "Box internet", amount: 39.99, frequency: "mensuel", category: "telecom", day: 8 },
+  { id: "s7", memberId: "matthieu", name: "Salle de sport", amount: 34.9, frequency: "mensuel", category: "sport", day: 1 },
+  { id: "s8", memberId: "matthieu", name: "iCloud 2 To", amount: 9.99, frequency: "mensuel", category: "logiciel", day: 15 },
+  { id: "s9", memberId: "anne", name: "Spotify Premium", amount: 11.12, frequency: "mensuel", category: "musique", day: 10 },
+  { id: "s10", memberId: "anne", name: "Forfait mobile", amount: 15.99, frequency: "mensuel", category: "telecom", day: 7 },
+  { id: "s11", memberId: "anne", name: "Abonnement presse", amount: 99, frequency: "annuel", category: "presse", day: 2 },
+  { id: "s12", memberId: "anne", name: "Yoga", amount: 45, frequency: "mensuel", category: "sport", day: 1 },
+  { id: "s13", memberId: "arthur", name: "Netflix", amount: 7.99, frequency: "mensuel", category: "streaming", day: 18 },
+  { id: "s14", memberId: "arthur", name: "Forfait mobile", amount: 9.99, frequency: "mensuel", category: "telecom", day: 7 },
+  { id: "s15", memberId: "arthur", name: "Abonnement jeux vidéo", amount: 16.99, frequency: "mensuel", category: "logiciel", day: 22 },
+  { id: "s16", memberId: "jackie", name: "Forfait mobile", amount: 24.99, frequency: "mensuel", category: "telecom", day: 9 },
+  { id: "s17", memberId: "jackie", name: "Assurance habitation", amount: 216, frequency: "annuel", category: "assurance", day: 28 },
 ];
 
-export const SEED_DATA: Data = { members: MEMBERS, accounts: ACCOUNTS, budgets: BUDGETS, subscriptions: SUBSCRIPTIONS };
+// Dépenses et revenus détaillés de décembre (Matthieu), comme saisis au fil du mois.
+const T: [string, string, number, Transaction["type"], Transaction["category"], string][] = [
+  ["matthieu", "2026-12-01", 4200, "revenu", "salaire", "Salaire novembre"],
+  ["matthieu", "2026-12-05", 750, "revenu", "loyers", "Loyer appartement Lyon 7e"],
+  ["anne", "2026-12-01", 3600, "revenu", "salaire", "Salaire novembre"],
+  ["matthieu", "2026-12-02", 1180, "depense", "logement", "Mensualité crédit maison"],
+  ["matthieu", "2026-12-03", 128.4, "depense", "alimentation", "Carrefour"],
+  ["matthieu", "2026-12-06", 46.2, "depense", "alimentation", "Marché"],
+  ["matthieu", "2026-12-09", 92.1, "depense", "alimentation", "Biocoop"],
+  ["matthieu", "2026-12-11", 143.3, "depense", "alimentation", "Carrefour"],
+  ["matthieu", "2026-12-13", 50, "depense", "alimentation", "Picard"],
+  ["matthieu", "2026-12-04", 82, "depense", "transport", "Plein d'essence"],
+  ["matthieu", "2026-12-07", 28, "depense", "transport", "Péage"],
+  ["matthieu", "2026-12-10", 40, "depense", "transport", "Parking gare"],
+  ["matthieu", "2026-12-05", 125, "depense", "energie", "EDF"],
+  ["matthieu", "2026-12-08", 25, "depense", "sante", "Pharmacie"],
+  ["matthieu", "2026-12-06", 32, "depense", "loisirs", "Cinéma"],
+  ["matthieu", "2026-12-12", 108, "depense", "loisirs", "Concert"],
+  ["matthieu", "2026-12-04", 64, "depense", "restaurants", "Restaurant japonais"],
+  ["matthieu", "2026-12-07", 88, "depense", "restaurants", "Brasserie"],
+  ["matthieu", "2026-12-10", 39, "depense", "restaurants", "Livraison repas"],
+  ["matthieu", "2026-12-13", 69, "depense", "restaurants", "Anniversaire Anne"],
+  ["matthieu", "2026-12-11", 240, "depense", "shopping", "Cadeaux de Noël"],
+  ["matthieu", "2026-12-14", 100, "depense", "shopping", "Vêtements"],
+  ["matthieu", "2026-12-09", 220, "depense", "voyages", "Train Lyon-Paris"],
+  ["matthieu", "2026-12-03", 35, "depense", "autres", "Coiffeur"],
+  ["matthieu", "2026-12-12", 45, "depense", "autres", "Divers"],
+];
+
+const TRANSACTIONS: Transaction[] = T.map(([memberId, date, amount, type, category, label], i) => ({ id: `t${i + 1}`, memberId, date, amount, type, category, label }));
+
+const GOALS: Goal[] = [
+  { id: "g1", memberId: "matthieu", name: "Vacances d'été", target: 3000, saved: 1200, deadline: "2027-07-01" },
+  { id: "g2", memberId: "anne", name: "Travaux de la cuisine", target: 12000, saved: 4800, deadline: "2027-09-01" },
+  { id: "g3", memberId: "arthur", name: "Apport voiture", target: 8000, saved: 2500, deadline: "2027-12-01" },
+];
+
+export const SEED_DATA: Data = { members: MEMBERS, accounts: ACCOUNTS, budgets: BUDGETS, subscriptions: SUBSCRIPTIONS, transactions: TRANSACTIONS, goals: GOALS };

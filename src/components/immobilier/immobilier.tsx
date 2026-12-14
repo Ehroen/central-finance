@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ScopePicker } from "@/components/ui/scope-picker";
 import { EstimateRange } from "./estimate-range";
 import { PropertyForm } from "./property-form";
+import { PatrimoineNav } from "@/components/ui/patrimoine-nav";
 
 type Line = { account: Account; value: number; loan: number; purchase: number | null };
 
@@ -42,6 +43,7 @@ export function Immobilier() {
 
   return (
     <main className="flex flex-col gap-6">
+      <PatrimoineNav />
       <PageHeader title="Immobilier" subtitle={`${lines.length} ${lines.length > 1 ? "biens" : "bien"} · valeurs au ${formatMonthLong(month)}`}>
         <ScopePicker />
         <button type="button" className="glass-pill px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>

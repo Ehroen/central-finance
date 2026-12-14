@@ -15,6 +15,8 @@ export type Member = {
   idleThreshold: number;
   /** Nombre de mois de dépenses visés pour l'épargne de précaution. */
   emergencyMonths: number;
+  /** Plafonds mensuels par catégorie de dépense. */
+  budgetTargets?: Partial<Record<BudgetCategory, number>>;
 };
 
 export type Category =
@@ -135,13 +137,59 @@ export type Subscription = {
   amount: number;
   frequency: "mensuel" | "annuel";
   category: SubscriptionCategory;
+  /** Jour du prélèvement dans le mois (1 à 31). */
+  day?: number;
 };
+
+export type IncomeCategory = "salaire" | "prime" | "loyers" | "allocations" | "remboursement" | "autre-revenu";
+
+export const INCOME_CATEGORIES: { id: IncomeCategory; label: string }[] = [
+  { id: "salaire", label: "Salaire" },
+  { id: "prime", label: "Prime" },
+  { id: "loyers", label: "Loyers perçus" },
+  { id: "allocations", label: "Allocations et aides" },
+  { id: "remboursement", label: "Remboursement" },
+  { id: "autre-revenu", label: "Autre revenu" },
+];
+
+/** Une dépense ou une entrée d'argent, saisie au jour le jour. */
+export type Transaction = {
+  id: string;
+  memberId: string;
+  /** Date ISO (AAAA-MM-JJ). */
+  date: string;
+  /** Montant positif ; le sens est donné par type. */
+  amount: number;
+  type: "depense" | "revenu";
+  category: BudgetCategory | IncomeCategory;
+  label: string;
+};
+
+/** Un objectif d'épargne (vacances, voiture, apport…). */
+export type Goal = {
+  id: string;
+  memberId: string;
+  name: string;
+  target: number;
+  /** Montant déjà mis de côté (ignoré si un compte est lié). */
+  saved: number;
+  /** Compte dont le solde sert de progression. */
+  accountId?: string;
+  /** Mois visé (AAAA-MM-01). */
+  deadline?: string;
+};
+
+export function categoryLabel(id: Transaction["category"]): string {
+  return BUDGET_CATEGORIES.find((c) => c.id === id)?.label ?? INCOME_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+}
 
 export type Data = {
   members: Member[];
   accounts: Account[];
   budgets: BudgetMonth[];
   subscriptions: Subscription[];
+  transactions: Transaction[];
+  goals: Goal[];
 };
 
 export function monthlyCost(s: Subscription): number {
