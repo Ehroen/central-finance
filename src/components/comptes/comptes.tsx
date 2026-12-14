@@ -69,7 +69,7 @@ export function Comptes() {
                       <span className="font-semibold">{a.name}</span>
                       <span className="text-[13px] text-muted">
                         {a.institution}
-                        {a.owners.length > 1 ? ` · ${ownersLabel(a, data.members)}` : ""}
+                        {a.owners.length > 1 || scope === null ? ` · ${ownersLabel(a, data.members)}` : ""}
                       </span>
                     </span>
                     <span className="flex flex-col items-end">
@@ -169,5 +169,7 @@ function AccountDetail({ account, month, onClose }: { account: Account; month: s
 }
 
 function ownersLabel(a: Account, members: { id: string; name: string }[]) {
-  return a.owners.map((o) => `${members.find((m) => m.id === o.memberId)?.name ?? "?"} ${Math.round(o.share * 100)} %`).join(", ");
+  const name = (id: string) => members.find((m) => m.id === id)?.name ?? "?";
+  if (a.owners.length === 1) return name(a.owners[0].memberId);
+  return a.owners.map((o) => `${name(o.memberId)} ${Math.round(o.share * 100)} %`).join(", ");
 }
