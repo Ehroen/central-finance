@@ -32,7 +32,7 @@ export function MoneyInput({ label, value, onChange, hideLabel, placeholder, all
           onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
           className="glass-input pr-9 text-right"
         />
-        <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-white/50">
+        <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-white/65">
           €
         </span>
       </div>

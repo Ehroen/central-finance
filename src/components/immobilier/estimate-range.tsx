@@ -20,7 +20,7 @@ export function EstimateRange({ low, mid, high, purchase, current }: { low: numb
         {purchase ? <Marker left={pos(purchase)} color="bg-white/60" /> : null}
         {current ? <Marker left={pos(current)} color="bg-gain" /> : null}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-4 rounded-full bg-gradient-to-r from-[#a78bfa] to-[#fb923c]" /> Fourchette
         </span>

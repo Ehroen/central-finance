@@ -16,7 +16,7 @@ import { Subscriptions } from "./subscriptions";
 const pct = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 0 });
 
 export function Budget() {
-  const { data, scope, setBudgetAmount, copyBudget } = useStore();
+  const { data, scope, setBudgetAmount, copyBudget, clearBudget } = useStore();
   const last = latestMonth(data);
   const monthList = useMemo(() => {
     const out = [nextMonth(last)];
@@ -115,9 +115,14 @@ export function Budget() {
             Dépenses de {formatMonthLong(month)}
           </h2>
           {canEdit ? (
-            <button type="button" className="glass-button" onClick={() => scope && copyBudget(scope, previousMonth(month), month)}>
-              Reprendre {formatMonthLong(previousMonth(month))}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="glass-button" onClick={() => scope && clearBudget(scope, month)}>
+                Remettre à zéro
+              </button>
+              <button type="button" className="glass-button" onClick={() => scope && copyBudget(scope, previousMonth(month), month)}>
+                Reprendre {formatMonthLong(previousMonth(month))}
+              </button>
+            </div>
           ) : null}
         </div>
         {canEdit ? (

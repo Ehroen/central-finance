@@ -11,6 +11,14 @@ import type { Scope } from "./portfolio";
 
 const STORAGE_KEY = "central-finance:data:v1";
 const USER_KEY = "central-finance:user:v1";
+const PREFS_KEY = "central-finance:prefs:v1";
+
+/** Préférences d'affichage gardées dans le navigateur. */
+export type Prefs = {
+  /** true : la saisie du mois démarre avec des champs vides au lieu du dernier solde connu. */
+  emptyEntry: boolean;
+};
+const DEFAULT_PREFS: Prefs = { emptyEntry: false };
 
 type Store = {
   data: Data;
@@ -31,7 +39,10 @@ type Store = {
   copyBudget: (memberId: string, fromMonth: string, toMonth: string) => void;
   saveSubscription: (sub: Omit<Subscription, "id"> & { id?: string }) => void;
   deleteSubscription: (id: string) => void;
+  clearBudget: (memberId: string, month: string) => void;
   resetDemo: () => void;
+  prefs: Prefs;
+  setPrefs: (patch: Partial<Prefs>) => void;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -43,15 +54,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [meId, setMeId] = useState<string>(SEED_DATA.members[0].id);
   const [loaded, setLoaded] = useState(false);
   const [adminScope, setAdminScope] = useState<Scope>(null);
+  const [prefs, setPrefsState] = useState<Prefs>(DEFAULT_PREFS);
 
   // Lecture de la sauvegarde au premier affichage.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       const savedUser = localStorage.getItem(USER_KEY);
+      const savedPrefs = localStorage.getItem(PREFS_KEY);
       /* eslint-disable react-hooks/set-state-in-effect -- synchronisation unique avec le stockage du navigateur */
       if (saved) setData(JSON.parse(saved) as Data);
       if (savedUser) setMeId(savedUser);
+      if (savedPrefs) setPrefsState({ ...DEFAULT_PREFS, ...(JSON.parse(savedPrefs) as Partial<Prefs>) });
       /* eslint-enable react-hooks/set-state-in-effect */
     } catch {
       // Sauvegarde illisible : on repart des données de démonstration.
@@ -66,6 +80,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (loaded) localStorage.setItem(USER_KEY, meId);
   }, [meId, loaded]);
+
+  useEffect(() => {
+    if (loaded) localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  }, [prefs, loaded]);
 
   const update = useCallback((fn: (d: Data) => Data) => setData((d) => fn(d)), []);
 
@@ -126,13 +144,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (sub.id) return { ...d, subscriptions: d.subscriptions.map((s) => (s.id === sub.id ? { ...s, ...sub, id: s.id } : s)) };
           return { ...d, subscriptions: [...d.subscriptions, { ...sub, id: newId("abo") }] };
         }),
+      clearBudget: (memberId, month) => update((d) => ({ ...d, budgets: d.budgets.filter((b) => !(b.memberId === memberId && b.month === month)) })),
       deleteSubscription: (id) => update((d) => ({ ...d, subscriptions: d.subscriptions.filter((s) => s.id !== id) })),
       resetDemo: () => {
         setData(SEED_DATA);
         setMeId(SEED_DATA.members[0].id);
       },
+      prefs,
+      setPrefs: (patch) => setPrefsState((p) => ({ ...p, ...patch })),
     };
-  }, [data, meId, adminScope, update]);
+  }, [data, meId, adminScope, update, prefs]);
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }

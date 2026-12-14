@@ -86,7 +86,7 @@ function Tile({ label, value, hint, tone }: { label: string; value: React.ReactN
     <div className="glass-tile flex flex-col gap-1 p-5">
       <span className="text-[13px] text-muted">{label}</span>
       <span className={`text-2xl font-bold tracking-[-0.02em] ${tone === "loss" ? "text-loss" : ""}`}>{value}</span>
-      {hint ? <span className="text-[12px] text-muted">{hint}</span> : null}
+      {hint ? <span className="text-[13px] text-muted">{hint}</span> : null}
     </div>
   );
 }
@@ -151,7 +151,7 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
                     <span className="text-[13px] text-muted">{formatEuro(est.pricePerM2)}/m²</span>
                   </div>
                   <EstimateRange low={est.low} mid={est.mid} high={est.high} purchase={p?.purchasePrice} current={full} />
-                  <span className="text-[12px] text-muted">
+                  <span className="text-[13px] text-muted">
                     Estimée en {formatMonthLong(est.date)} · {est.source}
                     {est.source.startsWith("Terralyse") ? `, ventes ${est.year}` : ""}
                   </span>
@@ -202,9 +202,9 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
 function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-2xl bg-white/[0.04] p-3.5">
-      <dt className="text-[12px] text-muted">{label}</dt>
+      <dt className="text-[13px] text-muted">{label}</dt>
       <dd className="font-semibold">{value}</dd>
-      {hint ? <dd className="text-[12px] text-muted">{hint}</dd> : null}
+      {hint ? <dd className="text-[13px] text-muted">{hint}</dd> : null}
     </div>
   );
 }

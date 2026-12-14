@@ -212,7 +212,7 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
             Retenir l&apos;estimation ({formatEuro(est.mid)})
           </button>
         ) : null}
-        <p className="text-[12px] leading-relaxed text-muted">
+        <p className="text-[13px] leading-relaxed text-muted">
           Prix médian des ventes de logements anciens. Source : Terralyse, d&apos;après DVF (DGFiP), Licence Ouverte 2.0. Une estimation indicative, pas une expertise.
         </p>
         <div className="flex flex-wrap gap-3">

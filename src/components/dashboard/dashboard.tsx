@@ -34,12 +34,12 @@ export function Dashboard() {
 
   return (
     <main className="flex flex-col gap-6">
-      <header className="flex flex-col items-center gap-3 py-4 text-center">
+      <header className="on-aurora flex flex-col items-center gap-3 py-4 text-center">
         <span className="text-[15px] text-muted">Patrimoine net {scopeName}</span>
         <h1 className="text-6xl font-bold leading-none tracking-[-0.045em] sm:text-8xl">{formatEuro(t.net)}</h1>
         <p className="text-lg font-medium">
           <Delta value={t.monthDelta} suffix="ce mois" />
-          <span className="text-white/50"> · </span>
+          <span className="text-white/65"> · </span>
           <Delta value={t.yearDelta} suffix="sur un an" />
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
@@ -85,7 +85,7 @@ export function Dashboard() {
           <Link href="/pistes" className="glass-button mt-1 self-start">
             Voir toutes les pistes
           </Link>
-          <p className="mt-auto text-xs text-white/50">Pistes informatives, pas des conseils en investissement.</p>
+          <p className="mt-auto text-[13px] text-white/65">Pistes informatives, pas des conseils en investissement.</p>
         </section>
       </div>
 
@@ -100,7 +100,7 @@ export function Dashboard() {
               <span className={c.category === "credit" ? "text-muted" : ""}>{CATEGORY_LABELS[c.category]}</span>
               <span className="flex items-baseline gap-3">
                 <span className={`font-semibold ${c.value < 0 ? "text-loss" : ""}`}>{formatEuro(c.value)}</span>
-                <Delta value={c.delta} className="w-20 text-right text-xs" />
+                <Delta value={c.delta} className="w-20 text-right text-[13px]" />
               </span>
             </div>
           ))}

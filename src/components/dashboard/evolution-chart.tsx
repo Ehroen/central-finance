@@ -1,11 +1,13 @@
 "use client";
 
+import { useId } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatEuro, formatMonthLong, formatMonthShort } from "@/lib/format";
 
 type Point = { date: string; value: number };
 
 export function EvolutionChart({ data, label = "Patrimoine net" }: { data: Point[]; label?: string }) {
+  const gradientId = `cf-area-${useId().replace(/:/g, "")}`;
   if (data.length === 0) return null;
   const rising = data.length > 1 && data[data.length - 1].value >= data[0].value;
   const color = rising ? "#3ddc97" : "#f87171";
@@ -14,11 +16,11 @@ export function EvolutionChart({ data, label = "Patrimoine net" }: { data: Point
   const pad = Math.max((max - min) * 0.15, 1000);
 
   return (
-    <div className="h-[200px] w-full flex-1 lg:h-auto lg:min-h-[200px]" role="img" aria-label={`Évolution ${label.toLowerCase()}, de ${formatEuro(data[0].value)} à ${formatEuro(data[data.length - 1].value)}`}>
+    <div className="h-[200px] w-full shrink-0 lg:h-auto lg:min-h-[200px] lg:flex-1" role="img" aria-label={`Évolution ${label.toLowerCase()}, de ${formatEuro(data[0].value)} à ${formatEuro(data[data.length - 1].value)}`}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
           <defs>
-            <linearGradient id="cf-area" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={color} stopOpacity={0.22} />
               <stop offset="100%" stopColor={color} stopOpacity={0} />
             </linearGradient>
@@ -45,7 +47,7 @@ export function EvolutionChart({ data, label = "Patrimoine net" }: { data: Point
             labelFormatter={(d) => formatMonthLong(String(d))}
             formatter={(v) => [formatEuro(Number(v)), label]}
           />
-          <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2.5} fill="url(#cf-area)" activeDot={{ r: 5, fill: color, stroke: "#07050b", strokeWidth: 2 }} />
+          <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2.5} fill={`url(#${gradientId})`} activeDot={{ r: 5, fill: color, stroke: "#07050b", strokeWidth: 2 }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

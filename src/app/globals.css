@@ -8,10 +8,11 @@
 :root {
   --cf-ink: #07050b;
   --cf-text: #f8f7fa;
-  --cf-text-muted: rgba(255, 255, 255, 0.72);
+  --cf-text-muted: rgba(255, 255, 255, 0.8);
   --cf-gain: #3ddc97;
   --cf-loss: #f87171;
-  --cf-glass: rgba(255, 255, 255, 0.05);
+  /* Verre teinté assez opaque pour que les vagues ne gênent pas la lecture. */
+  --cf-glass: rgba(20, 14, 31, 0.84);
   --cf-glass-strong: rgba(255, 255, 255, 0.14);
   --cf-glass-border: rgba(255, 255, 255, 0.14);
 }
@@ -49,7 +50,10 @@ body {
 
 /* Tuile à l'intérieur d'un panneau. */
 .glass-tile {
-  background: rgba(255, 255, 255, 0.05);
+  /* Teinte claire sur un fond sombre : lisible dans un panneau comme posée sur les vagues. */
+  background: linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.06)), rgba(20, 14, 31, 0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border-radius: 20px;
 }
 
@@ -84,7 +88,9 @@ body {
   gap: 4px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(20, 14, 31, 0.84);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--cf-glass-border);
 }
 .glass-segment button {
@@ -133,7 +139,7 @@ body {
   background: rgba(255, 255, 255, 0.09);
 }
 .glass-input::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.5);
 }
 select.glass-input option {
   background: #140e1e;
@@ -170,4 +176,14 @@ input[type="number"].glass-input {
   background: var(--cf-glass-strong);
   color: #fff;
   font-weight: 600;
+}
+
+/* Titres et sous-titres posés directement sur le fond : une ombre légère les détache des vagues. */
+.on-aurora {
+  text-shadow: 0 1px 12px rgba(7, 5, 11, 0.9), 0 1px 2px rgba(7, 5, 11, 0.9);
+}
+
+/* Barre collée en bas d'écran : presque opaque, le contenu défile dessous. */
+.glass-bar {
+  background: rgba(16, 11, 26, 0.95);
 }

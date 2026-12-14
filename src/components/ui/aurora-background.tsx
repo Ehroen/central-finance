@@ -2,9 +2,9 @@
 // Purement décoratif, fixé derrière tout le contenu.
 
 const WAVES = [
-  { d: "M-100 600 C 200 500, 380 280, 700 200 C 1000 120, 1250 40, 1560 240", fill: "#0e0a16", glow: "#a78bfa", edge: "#c4b5fd", glowWidth: 12, glowOpacity: 0.35, edgeOpacity: 0.8 },
-  { d: "M-100 760 C 250 640, 600 700, 820 520 C 1000 380, 1150 220, 1560 380", fill: "#09070e", glow: "#c084fc", edge: "#e9d5ff", glowWidth: 14, glowOpacity: 0.4, edgeOpacity: 0.75 },
-  { d: "M520 1160 C 640 900, 900 760, 1200 740 C 1380 730, 1480 770, 1560 800", fill: "#130a1a", glow: "#d946ef", edge: "#f0abfc", glowWidth: 16, glowOpacity: 0.45, edgeOpacity: 0.85 },
+  { d: "M-100 600 C 200 500, 380 280, 700 200 C 1000 120, 1250 40, 1560 240", fill: "#0e0a16", glow: "#a78bfa", edge: "#c4b5fd", glowWidth: 12, glowOpacity: 0.28, edgeOpacity: 0.6 },
+  { d: "M-100 760 C 250 640, 600 700, 820 520 C 1000 380, 1150 220, 1560 380", fill: "#09070e", glow: "#c084fc", edge: "#e9d5ff", glowWidth: 14, glowOpacity: 0.3, edgeOpacity: 0.55 },
+  { d: "M520 1160 C 640 900, 900 760, 1200 740 C 1380 730, 1480 770, 1560 800", fill: "#130a1a", glow: "#d946ef", edge: "#f0abfc", glowWidth: 16, glowOpacity: 0.35, edgeOpacity: 0.65 },
 ];
 
 export function AuroraBackground() {
