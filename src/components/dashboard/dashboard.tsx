@@ -13,6 +13,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Goals } from "@/components/objectifs/goals";
 import { cashflow, budgetAmounts } from "@/lib/budget";
 import { BUDGET_CATEGORIES } from "@/lib/types";
+import { EnvelopeGauges } from "./envelope-gauges";
 import { EvolutionChart } from "./evolution-chart";
 
 type Period = "3" | "6" | "12";
@@ -52,6 +53,8 @@ export function Dashboard() {
           <ScopePicker />
         </div>
       </header>
+
+      {scope !== null ? <EnvelopeGauges memberId={scope} /> : null}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <section aria-labelledby="evo" className="glass-panel flex min-w-0 flex-col gap-3 p-7 lg:col-span-2">
