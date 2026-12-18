@@ -42,3 +42,6 @@ next-env.d.ts
 
 # cache local des prix immobiliers
 /.cache/
+
+# base de données locale (SQLite)
+/data/

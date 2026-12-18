@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { AssistantPanel } from "@/components/assistant/assistant-panel";
+import { DataGate } from "@/components/ui/data-gate";
 import { AuroraBackground } from "@/components/ui/aurora-background";
 import { TopNav } from "@/components/top-nav";
 import { StoreProvider } from "@/lib/store";
@@ -23,8 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <StoreProvider>
           <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-5 pb-12 pt-6 sm:px-8 lg:px-12">
             <TopNav />
-            {children}
+            <DataGate>{children}</DataGate>
           </div>
+          <AssistantPanel />
         </StoreProvider>
       </body>
     </html>
