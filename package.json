@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests/e2e",
     "test": "npm test --workspaces --if-present",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "e2e": "npm run build && playwright test"
+    "e2e": "npm run build && playwright test",
+    "mot-de-passe": "npm run mot-de-passe -w @cf/identite --"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

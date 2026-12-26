@@ -8,7 +8,8 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "mot-de-passe": "tsx src/mot-de-passe.ts"
   },
   "dependencies": {
     "@cf/domain": "*",
