@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { formatEuro } from "@cf/domain/format";
 import { memberLines } from "@cf/domain/portfolio";
@@ -67,6 +68,12 @@ export function Foyer() {
               Ajouter
             </button>
           </form>
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-[13px] text-muted">Ce que la famille a demandé à l&apos;assistant, et ses réponses.</p>
+            <Link href="/foyer/questions" className="cf-button">
+              Questions posées
+            </Link>
+          </div>
           <div className="flex flex-col gap-2">
             <p className="text-[13px] text-muted">
               Les données sont enregistrées sur l&apos;ordinateur qui fait tourner l&apos;application. Pense à exporter une sauvegarde de temps en temps.
