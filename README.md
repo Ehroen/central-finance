@@ -13,11 +13,11 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, identité 4001, patrimoine 4002, budget 4003, immobilier 4004, conseil 4005, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
+Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, identité 4001, patrimoine 4002, budget 4003, immobilier 4004, conseil 4005, assistant 4006). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
 
 ## Se connecter
 
-Au premier lancement, le site demande de créer le compte administrateur, puis de choisir entre un foyer vide et une famille de démonstration. Si une base d'une version précédente existe déjà, ses membres, comptes, biens et budgets sont repris.
+Au premier lancement, le site demande de créer le compte administrateur, puis de choisir entre un foyer vide et une famille de démonstration.
 
 - **Inviter quelqu'un** : page Foyer, « Inviter ». L'appli affiche un mot de passe provisoire, à dire de vive voix ; la personne choisit le sien à sa première connexion.
 - **Un enfant** n'a pas besoin de compte : l'administrateur saisit pour lui.
@@ -38,13 +38,13 @@ Le site Next.js ne contient que les écrans. Tout `/api/…` part vers la passer
 | Budget | `services/budget` | Dépenses, plafonds, mouvements, abonnements, objectifs d'épargne | `data/budget.db` |
 | Immobilier | `services/immobilier` | Détails des biens, estimations et leur historique, prix par commune | `data/immobilier.db` |
 | Conseil | `services/conseil` | Pistes, taux des livrets et leur historique, seuils des règles | `data/conseil.db` |
-| Noyau (temporaire) | `services/noyau` | Assistant | `data/central-finance.db` |
+| Assistant | `services/assistant` | « Poser une question », fiches d'aide, journal des questions | `data/assistant.db` |
 | Domaine partagé | `packages/domain` | Types, actions, données de démo, calculs | – |
 | Socle des services | `packages/service-kit` | Serveur, santé, jeton interne, appels entre services | – |
 
 Un bien est un compte de `patrimoine` (nom, titulaires, valeur : son dernier relevé) complété par `immobilier` (surface, commune, crédit, estimations). Quand on supprime un compte, `patrimoine` prévient lui-même `budget`, qui détache les objectifs liés, et `immobilier`, qui oublie le bien ; si l'un des deux ne répond pas, rien n'est supprimé.
 
-Le noyau sera remplacé par un service `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
+Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
 
 ## Vérifier avant de pousser
 
@@ -54,7 +54,7 @@ npx playwright install chromium   # une seule fois : le navigateur des tests
 npm run e2e                       # le vrai site dans un navigateur, sur une base jetable
 ```
 
-`npm run e2e` utilise les mêmes ports que l'appli : arrêter `npm run dev` (ou Docker) avant. Il ne touche jamais au dossier `data/`. Un seul service : `npm test -w @cf/patrimoine`. GitHub lance les deux commandes à chaque push (`.github/workflows/ci.yml`).
+`npm run e2e` utilise les mêmes ports que l'appli : arrêter `npm run dev` (ou Docker) avant. Il ne touche jamais au dossier `data/`, et un faux Claude (`tests/e2e/faux-claude.mjs`) répond à la place du vrai : rien n'est facturé. Un seul service : `npm test -w @cf/patrimoine`. GitHub lance les deux commandes à chaque push (`.github/workflows/ci.yml`).
 
 ## Où en est le projet
 
@@ -64,8 +64,8 @@ npm run e2e                       # le vrai site dans un navigateur, sur une bas
 | 3. Écrans principaux | Saisie du mois, Comptes, Immobilier, Budget (roue budgétaire, abonnements), Pistes, Foyer | Fait (POC) |
 | 4. Pistes | Règles selon revenu, argent qui dort, budget et abonnements, calculées par le service `conseil` | Fait |
 | 2a. Base de données | SQLite locale, une base par service | Fait |
-| 2d. Microservices | Passerelle, services identité, patrimoine, budget, immobilier et conseil, noyau temporaire pour le reste | En cours |
-| 2b. Assistant | « Poser une question » : agent Claude qui lit la base et les fiches d'aide (RAG) | Fait (POC) |
+| 2d. Microservices | Passerelle, services identité, patrimoine, budget, immobilier, conseil et assistant | Fait |
+| 2b. Assistant | « Poser une question » : agent Claude qui lit les comptes et les fiches d'aide (RAG), journal pour l'administrateur | Fait |
 | 2c. Accès | Connexion par e-mail et mot de passe, rôles admin / membre, invitations | Fait |
 | 5. Mise en ligne | Vraies données, invitations, sauvegardes | Plus tard (test en local pour l'instant) |
 
@@ -73,7 +73,9 @@ npm run e2e                       # le vrai site dans un navigateur, sur une bas
 
 ## Base de données
 
-Chaque service a son fichier SQLite dans `data/` (non versionné), créé vide au premier lancement : `identite.db` pour les membres et les connexions, `patrimoine.db` pour les comptes, `budget.db` pour le budget, `immobilier.db` pour les biens, `conseil.db` pour les taux et les seuils, `central-finance.db` pour le reste. Un nouveau service reprend au premier lancement les données de l'ancienne base unique, s'il y en a (l'ancienne base n'est pas modifiée). Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
+Chaque service a son fichier SQLite dans `data/` (non versionné), créé vide au premier lancement : `identite.db` pour les membres et les connexions, `patrimoine.db` pour les comptes, `budget.db` pour le budget, `immobilier.db` pour les biens, `conseil.db` pour les taux et les seuils, `assistant.db` pour les fiches d'aide et le journal des questions. Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
+
+`data/central-finance.db` est l'ancienne base unique : plus rien ne l'utilise, à part l'assistant qui y reprend les anciennes questions à son premier lancement. Pour une base plus ancienne que le service `conseil`, lancer d'abord une fois la version `f0265d1` (`git switch --detach f0265d1`, `npm install`, `npm run dev`, se connecter et ouvrir chaque page) : elle répartit les données entre les services.
 
 Si des sommes avaient été saisies dans le navigateur avant la base, l'écran de premier lancement propose de les reprendre (une copie reste dans le navigateur).
 
@@ -107,7 +109,7 @@ Quand l'État change un taux (en général le 1er février et le 1er août), l'a
 
 ## Assistant « Poser une question »
 
-Le bouton « Poser une question » (en haut) ouvre une conversation. L'assistant (Claude Opus 5.5, via l'API Claude) répond à partir des comptes du membre connecté : il appelle des outils en lecture seule (patrimoine, comptes, historique, budget, mouvements, abonnements, objectifs, pistes, taux) et cherche dans les fiches d'aide (`services/noyau/src/knowledge.ts`). Un membre ne peut interroger que ses propres comptes ; l'admin peut interroger tout le foyer. Il ne modifie jamais rien. Les échanges sont gardés dans `assistant_log`.
+Le bouton « Poser une question » (en haut) ouvre une conversation. L'assistant (Claude Opus 5.5, via l'API Claude) répond à partir des comptes du membre connecté : les services lui donnent ces données avec les droits de la personne qui demande, et il les lit avec des outils en lecture seule (patrimoine, comptes, historique, budget, mouvements, abonnements, objectifs, pistes, taux) et cherche dans les fiches d'aide (`services/assistant/src/knowledge.ts`). Un membre ne peut interroger que ses propres comptes ; l'admin peut interroger tout le foyer. Il ne modifie jamais rien. Les échanges sont gardés dans `assistant_log` ; l'administrateur les relit dans Foyer, « Questions posées », et la fenêtre de l'assistant prévient les autres membres.
 
 Pour l'activer, sur l'ordinateur qui fait tourner l'appli :
 

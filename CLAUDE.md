@@ -4,7 +4,7 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 
 ## Lancer
 
-- `npm install` puis `npm run dev` à la racine : site sur http://localhost:3000, passerelle 4000, identite 4001, patrimoine 4002, budget 4003, immobilier 4004, conseil 4005, noyau 4009.
+- `npm install` puis `npm run dev` à la racine : site sur http://localhost:3000, passerelle 4000, identite 4001, patrimoine 4002, budget 4003, immobilier 4004, conseil 4005, assistant 4006.
 - Pas de mise en ligne pour l'instant : on teste en local uniquement.
 - Vérifications : `npm run check` (types, lint, tests, build) et `npm run e2e` (Playwright, `tests/e2e/`, ports 3000 et 400x libres). Un seul paquet : `npm test -w @cf/patrimoine`.
 - Toute nouvelle action de `packages/domain` a son test dans `packages/domain/test/actions.test.ts` (sinon les types échouent).
@@ -19,7 +19,7 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 - `services/budget` : dépenses par catégorie, plafonds, mouvements, abonnements, objectifs.
 - `services/immobilier` : détails des biens (clé : l'identifiant du compte chez `patrimoine`, à qui il demande quels comptes l'appelant voit), estimations et leur historique, prix par commune. La valeur d'un bien reste le dernier relevé de son compte.
 - `services/conseil` : pistes (`src/insights.ts`), taux des livrets avec historique, seuils des règles. Il lit `patrimoine`, `budget` et `identite` avec les droits de l'appelant. Ne jamais écrire un taux en dur dans le code : une base neuve part de la migration, la suite se saisit dans Foyer.
-- `services/noyau` : temporaire (assistant, reprise de l'ancienne base) ; à remplacer par `assistant`.
+- `services/assistant` : « Poser une question » (`src/tools.ts`, outils en lecture seule), fiches d'aide (`src/knowledge.ts`), journal des questions (admin). Il lit les autres services avec les droits de l'appelant. Garder le modèle `claude-opus-5-5` et `fallbacks: "default"`. Dans les tests, toujours un faux Claude, jamais d'appel facturé.
 - `packages/domain` : types, `Action` + `applyAction` (utilisée par le site pour l'affichage immédiat et par les services pour l'écriture), données de démo, calculs.
 - `packages/service-kit` : `startService`, `callService`, `HttpError`, droits (`requireAdmin`, `isPrivileged`) ; `@cf/service-kit/db` : `openDatabase` et ses migrations.
 - Règles : chaque service possède sa base (SQLite dans `data/`, schéma dans `src/migrations.ts`, migrations ajoutées, jamais modifiées) ; un service ne lit jamais la base d'un autre, il appelle son API ; les droits sont vérifiés dans le service (un membre ne voit et ne modifie que ses données, l'admin voit tout).
