@@ -18,6 +18,9 @@ const env = {
   CF_DATA_DIR: process.env.CF_E2E_DATA_DIR,
   // Un jeton à part : même si un vrai service tournait encore, les tests ne pourraient pas y écrire.
   CF_INTERNAL_TOKEN: "tests-de-bout-en-bout",
+  // Un faux Claude, sur cet ordinateur : les tests n'envoient rien et ne coûtent rien.
+  ANTHROPIC_BASE_URL: "http://127.0.0.1:4019",
+  ANTHROPIC_API_KEY: "faux",
 };
 const server = (workspace: string, url: string) => ({ command: `npm run start -w @cf/${workspace}`, url, env, reuseExistingServer: false, timeout: 60_000 });
 
@@ -34,12 +37,13 @@ export default defineConfig({
     { name: "site", testIgnore: "installation.spec.ts", dependencies: ["installation"] },
   ],
   webServer: [
-    server("noyau", "http://127.0.0.1:4009/health"),
+    { command: "node tests/e2e/faux-claude.mjs", url: "http://127.0.0.1:4019/health", reuseExistingServer: false },
     server("identite", "http://127.0.0.1:4001/health"),
     server("patrimoine", "http://127.0.0.1:4002/health"),
     server("budget", "http://127.0.0.1:4003/health"),
     server("immobilier", "http://127.0.0.1:4004/health"),
     server("conseil", "http://127.0.0.1:4005/health"),
+    server("assistant", "http://127.0.0.1:4006/health"),
     server("gateway", "http://127.0.0.1:4000/api/health"),
     server("web", "http://localhost:3000"),
   ],

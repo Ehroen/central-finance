@@ -15,11 +15,11 @@ test.describe("sans session", () => {
 
   test("toute route répond 401, même avec des en-têtes forgés", async ({ request }) => {
     const headers = { "x-cf-member": "matthieu", "x-cf-role": "admin", "x-cf-internal-token": "dev-interne", cookie: "cf_session=" + "a".repeat(43) };
-    for (const path of ["identite/me", "identite/members", "identite/internal/members", "patrimoine/snapshot", "patrimoine/internal/accounts", "budget/snapshot", "budget/internal/budget", "immobilier/snapshot", "immobilier/communes?q=lyon", "immobilier/internal/properties", "conseil/snapshot", "conseil/pistes", "noyau/internal/legacy-members", "inconnu"]) {
+    for (const path of ["identite/me", "identite/members", "identite/internal/session/x", "patrimoine/snapshot", "patrimoine/internal/legacy-properties", "budget/snapshot", "immobilier/snapshot", "immobilier/communes?q=lyon", "conseil/snapshot", "conseil/pistes", "assistant/questions", "inconnu"]) {
       expect((await request.get(`/api/${path}`)).status(), path).toBe(401);
       expect((await request.get(`/api/${path}`, { headers })).status(), `${path} forgé`).toBe(401);
     }
-    for (const path of ["identite/actions", "identite/invitations", "identite/password", "identite/logout", "patrimoine/actions", "budget/actions", "immobilier/actions", "immobilier/estimate", "immobilier/estimate-all", "conseil/taux", "conseil/taux/supprimer", "conseil/seuils", "noyau/assistant"]) {
+    for (const path of ["identite/actions", "identite/invitations", "identite/password", "identite/logout", "patrimoine/actions", "budget/actions", "immobilier/actions", "immobilier/estimate", "immobilier/estimate-all", "conseil/taux", "conseil/taux/supprimer", "conseil/seuils", "assistant/questions"]) {
       expect((await request.post(`/api/${path}`, { headers, data: { action: { type: "resetDemo" } } })).status(), path).toBe(401);
     }
     expect((await request.post("/api/identite/setup", { data: { name: "X", email: "x@test.fr", password: PASSWORD } })).status(), "déjà installé").toBe(409);

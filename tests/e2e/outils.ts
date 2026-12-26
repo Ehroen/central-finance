@@ -9,6 +9,7 @@ export const PAGES = [
   { path: "/saisir", title: "Saisie du mois" },
   { path: "/pistes", title: /Pistes/ },
   { path: "/foyer", title: /Foyer|Mon profil/ },
+  { path: "/foyer/questions", title: "Questions posées" },
 ];
 
 export const PASSWORD = "phrase-de-test-assez-longue";
