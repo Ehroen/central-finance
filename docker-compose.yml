@@ -7,6 +7,7 @@ x-env: &env
   CF_PATRIMOINE_URL: http://patrimoine:4002
   CF_BUDGET_URL: http://budget:4003
   CF_IMMOBILIER_URL: http://immobilier:4004
+  CF_CONSEIL_URL: http://conseil:4005
   CF_NOYAU_URL: http://noyau:4009
 
 services:
@@ -18,7 +19,7 @@ services:
   gateway:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: gateway } }
     environment: *env
-    depends_on: [identite, patrimoine, budget, immobilier, noyau]
+    depends_on: [identite, patrimoine, budget, immobilier, conseil, noyau]
   identite:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: identite } }
     environment: *env
@@ -35,6 +36,10 @@ services:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: immobilier } }
     environment: *env
     volumes: ["immobilier-data:/data"]
+  conseil:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: conseil } }
+    environment: *env
+    volumes: ["conseil-data:/data"]
   noyau:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: noyau } }
     environment:
@@ -47,4 +52,5 @@ volumes:
   patrimoine-data:
   budget-data:
   immobilier-data:
+  conseil-data:
   noyau-data:
