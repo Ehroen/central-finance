@@ -39,6 +39,7 @@ export default defineConfig({
     server("patrimoine", "http://127.0.0.1:4002/health"),
     server("budget", "http://127.0.0.1:4003/health"),
     server("immobilier", "http://127.0.0.1:4004/health"),
+    server("conseil", "http://127.0.0.1:4005/health"),
     server("gateway", "http://127.0.0.1:4000/api/health"),
     server("web", "http://localhost:3000"),
   ],
