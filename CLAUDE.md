@@ -4,7 +4,7 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 
 ## Lancer
 
-- `npm install` puis `npm run dev` à la racine : site sur http://localhost:3000, passerelle 4000, identite 4001, patrimoine 4002, noyau 4009.
+- `npm install` puis `npm run dev` à la racine : site sur http://localhost:3000, passerelle 4000, identite 4001, patrimoine 4002, budget 4003, noyau 4009.
 - Pas de mise en ligne pour l'instant : on teste en local uniquement.
 - Vérifications : `npm run check` (types, lint, tests, build) et `npm run e2e` (Playwright, `tests/e2e/`, ports 3000 et 400x libres). Un seul paquet : `npm test -w @cf/patrimoine`.
 - Toute nouvelle action de `packages/domain` a son test dans `packages/domain/test/actions.test.ts` (sinon les types échouent).
@@ -15,7 +15,9 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 - `apps/web` : écrans Next.js 16 seulement, aucun accès direct à une base. Lire `apps/web/AGENTS.md` avant de toucher au code Next.
 - `services/gateway` : seule porte du site. Vérifie la session (cookie `cf_session`) auprès d'`identite`, puis ajoute le membre, son rôle et le jeton interne.
 - `services/identite` : membres, comptes de connexion (scrypt), sessions, invitations.
-- `services/patrimoine` : comptes, titulaires, relevés, biens. `services/noyau` : temporaire, tout le reste ; à découper en `budget`, `immobilier`, `conseil`, `assistant`.
+- `services/patrimoine` : comptes, titulaires, relevés, biens. Supprimer un compte passe par un appel interne à `budget` (`/internal/account-deleted`), jamais par le site.
+- `services/budget` : dépenses par catégorie, plafonds, mouvements, abonnements, objectifs.
+- `services/noyau` : temporaire (prix par commune, taux, assistant, reprise de l'ancienne base) ; à découper en `immobilier`, `conseil`, `assistant`.
 - `packages/domain` : types, `Action` + `applyAction` (utilisée par le site pour l'affichage immédiat et par les services pour l'écriture), données de démo, calculs.
 - `packages/service-kit` : `startService`, `callService`, `HttpError`, droits (`requireAdmin`, `isPrivileged`) ; `@cf/service-kit/db` : `openDatabase` et ses migrations.
 - Règles : chaque service possède sa base (SQLite dans `data/`, schéma dans `src/migrations.ts`, migrations ajoutées, jamais modifiées) ; un service ne lit jamais la base d'un autre, il appelle son API ; les droits sont vérifiés dans le service (un membre ne voit et ne modifie que ses données, l'admin voit tout).
