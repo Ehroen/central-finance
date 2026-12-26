@@ -1,9 +1,6 @@
-// Assistant « Poser une question » : un agent Claude qui répond aux questions
-// de la famille en lisant la base locale (outils en lecture seule) et les fiches
-// d'aide (recherche plein texte FTS5 : la partie « RAG »).
-// Chaque membre ne voit que ses comptes ; l'admin peut interroger tout le foyer.
+// Les outils de l'assistant, en lecture seule. Ils ne voient que le dossier de la personne
+// qui pose la question ; la recherche dans les fiches d'aide (FTS5) est la partie « RAG ».
 
-import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod/v4";
 import { budgetAmounts, cashflow, goalProgress, goalsOf, incomeFor, split, subscriptionsMonthly, subscriptionsOf, targetsOf, transactionsOf } from "@cf/domain/budget";
@@ -11,24 +8,8 @@ import { REGULATED_KINDS, REGULATED_LABELS, type Advice } from "@cf/domain/advic
 import { formatRate } from "@cf/domain/format";
 import type { Insight } from "@cf/domain/insights";
 import { accountsFor, balanceAt, byCategory, latestMonth, memberLines, previousMonth, shareOf, totals, type Scope } from "@cf/domain/portfolio";
-import { BUDGET_CATEGORIES, CATEGORY_LABELS, categoryLabel, monthlyCost, assemble, type BudgetData, type Data, type Member, type Property } from "@cf/domain/types";
-import { callService } from "@cf/service-kit";
-import { db } from "./db";
-
-export const ASSISTANT_MODEL = "claude-opus-5-5";
-
-export type ChatMessage = { role: "user" | "assistant"; content: string };
-export type AssistantReply = { answer: string; toolsUsed: string[] };
-
-/** Erreur à montrer telle quelle dans la fenêtre de l'assistant. */
-export class AssistantError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
+import { BUDGET_CATEGORIES, CATEGORY_LABELS, categoryLabel, monthlyCost, type Data, type Member } from "@cf/domain/types";
+import type { Db } from "@cf/service-kit/db";
 
 const round = (v: number) => Math.round(v * 100) / 100;
 const pct = (v: number) => `${(Math.round(v * 1000) / 10).toLocaleString("fr-FR")} %`;
@@ -37,7 +18,7 @@ const pct = (v: number) => `${(Math.round(v * 1000) / 10).toLocaleString("fr-FR"
 const STOPWORDS = new Set("le la les un une des de du d l au aux et ou en dans sur pour par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs je tu il elle on nous vous ils elles me te se qui que quoi quel quelle quels quelles est sont c ca comment pourquoi combien faire fait peut peux puis-je dois est-ce pas plus tres".split(" "));
 
 /** Recherche dans les fiches d'aide (FTS5, accents ignorés), les plus pertinentes d'abord. */
-export function searchKnowledge(query: string, limit = 4) {
+export function searchKnowledge(conn: Db, query: string, limit = 4) {
   const words = query
     .toLowerCase()
     .normalize("NFD")
@@ -46,7 +27,7 @@ export function searchKnowledge(query: string, limit = 4) {
     .filter((w) => w.length >= 2 && !STOPWORDS.has(w));
   if (words.length === 0) return [];
   const match = words.map((w) => `"${w}"*`).join(" OR ");
-  return db()
+  return conn
     .prepare(
       `SELECT d.slug, d.title, d.body, d.source FROM knowledge_fts f JOIN knowledge_docs d ON d.id = f.rowid
        WHERE knowledge_fts MATCH ? ORDER BY bm25(knowledge_fts, 5.0, 1.0, 3.0) LIMIT ?`,
@@ -54,7 +35,10 @@ export function searchKnowledge(query: string, limit = 4) {
     .all(match, limit) as { slug: string; title: string; body: string; source: string | null }[];
 }
 
-export function buildTools(data: Data, { current, pistes }: { current: Advice["current"]; pistes: Insight[] }, asker: Member, used: Set<string>) {
+/** Ce que l'assistant peut lire : seulement ce que les services donnent à la personne qui demande. */
+export type Dossier = { data: Data; current: Advice["current"]; pistes: Insight[] };
+
+export function buildTools(conn: Db, { data, current, pistes }: Dossier, asker: Member, used: Set<string>) {
   const isAdmin = asker.role === "admin";
 
   /** Périmètre d'un outil : un non-admin est toujours ramené à lui-même. */
@@ -264,94 +248,9 @@ export function buildTools(data: Data, { current, pistes }: { current: Advice["c
       description: "Cherche dans les fiches d'aide de l'application (Livret A, LDDS, LEP, PEA, assurance-vie, épargne de précaution, règle 50/30/20, crédit immobilier, estimation d'un bien, mode d'emploi de Central Finance). À utiliser pour toute question « c'est quoi », « comment ça marche » ou « comment faire dans l'appli ».",
       inputSchema: z.object({ recherche: z.string().describe("Mots-clés, ex. « plafond LEP », « assurance-vie fiscalité », « ajouter une dépense ».") }),
       run: ({ recherche }) => {
-        const found = searchKnowledge(recherche);
+        const found = searchKnowledge(conn, recherche);
         return json("chercher_fiches", found.length ? { fiches: found.map((f) => ({ titre: f.title, contenu: f.body, source: f.source ?? undefined })) } : { fiches: [], note: "Aucune fiche ne correspond. Réponds avec prudence ou dis que tu ne sais pas." });
       },
     }),
   ];
-}
-
-function systemPrompt(data: Data, asker: Member): string {
-  const isAdmin = asker.role === "admin";
-  const today = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
-  return `Tu es l'assistant de Central Finance, l'application qui regroupe les comptes de la famille (comptes courants, livrets, placements, immobilier, crédits, budget).
-
-Tu parles avec ${asker.name}${isAdmin ? ", l'administrateur, qui peut voir les comptes de toute la famille" : ", qui ne voit que ses propres comptes"}. Membres de la famille : ${data.members.map((m) => m.name).join(", ")}.
-Nous sommes le ${today}. Les soldes sont saisis à la main chaque mois ; le dernier relevé date de ${latestMonth(data).slice(0, 7)}.
-
-Comment répondre :
-- Les personnes qui te posent des questions ne sont pas des spécialistes de la finance (certaines sont les parents de la famille). Réponds en français simple, en phrases courtes, sans jargon ; explique un terme technique si tu dois l'employer.
-- Va droit au but : la réponse d'abord, en 2 à 6 phrases ou une courte liste. Pas de longs tableaux.
-- Pour toute question sur leurs comptes, leur budget ou leurs objectifs, appelle les outils : ne devine jamais un chiffre. Donne les montants en euros arrondis et précise la date du relevé quand c'est utile.
-- Pour une question « c'est quoi » ou « comment ça marche », cherche d'abord dans les fiches d'aide (chercher_fiches) et appuie-toi dessus.
-- Si l'information n'est pas dans l'application, dis-le simplement et indique où la saisir si c'est possible.
-${isAdmin ? "" : `- ${asker.name} ne peut pas consulter les comptes des autres membres. Si on te le demande, explique gentiment que seul l'administrateur y a accès.\n`}- Tu donnes des informations et des pistes générales, pas un conseil en investissement personnalisé : pour une décision importante (gros placement, crédit, succession), suggère d'en parler à un conseiller.
-- Tu ne peux rien modifier : pour saisir ou corriger une somme, indique l'écran de l'application à utiliser (Accueil, Budget, Patrimoine, Pistes, Foyer).`;
-}
-
-/** Pose une question à l'assistant au nom d'un membre, avec l'historique de la conversation. */
-export async function askAssistant(memberId: string, messages: ChatMessage[]): Promise<AssistantReply> {
-  // Chaque service donne sa part : comptes, biens, membres, budget, taux.
-  const [{ accounts }, { properties }, { members }, budget, { current }] = await Promise.all([
-    callService<{ accounts: Data["accounts"] }>("patrimoine", "/internal/accounts"),
-    callService<{ properties: Property[] }>("immobilier", "/internal/properties"),
-    callService<{ members: Member[] }>("identite", "/internal/members"),
-    callService<BudgetData>("budget", "/internal/budget"),
-    callService<Advice>("conseil", "/snapshot"),
-  ]);
-  const data = assemble({ accounts, properties, members, budget });
-  const asker = data.members.find((m) => m.id === memberId);
-  if (!asker) throw new AssistantError("Membre inconnu.", 400);
-  // Les pistes sont demandées avec les droits de la personne qui pose la question.
-  const { pistes } = await callService<{ pistes: Insight[] }>("conseil", "/pistes", { caller: { memberId: asker.id, role: asker.role } });
-  const history = messages.filter((m) => m.content.trim()).slice(-12);
-  const question = history.at(-1);
-  if (!question || question.role !== "user") throw new AssistantError("Aucune question.", 400);
-
-  const used = new Set<string>();
-  const client = new Anthropic();
-  let final;
-  try {
-    final = await client.beta.messages.toolRunner({
-      model: ASSISTANT_MODEL,
-      max_tokens: 16000,
-      output_config: { effort: "medium" },
-      // Si un filtre de sécurité refuse la demande, l'API la repasse à un autre modèle.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: systemPrompt(data, asker),
-      messages: history.map((m) => ({ role: m.role, content: m.content })),
-      tools: buildTools(data, { current, pistes }, asker, used),
-      max_iterations: 10,
-      thread: false,
-    });
-  } catch (err) {
-    throw toAssistantError(err);
-  }
-
-  let answer = final.content
-    .filter((b) => b.type === "text")
-    .map((b) => b.text)
-    .join("\n")
-    .trim();
-  if (final.stop_reason === "refusal") answer = "Je ne peux pas répondre à cette question. Essaie de la formuler autrement.";
-  else if (!answer) answer = "Je n'ai pas réussi à formuler une réponse. Peux-tu reposer la question autrement ?";
-
-  const toolsUsed = [...used];
-  db()
-    .prepare("INSERT INTO assistant_log (member_id, question, answer, tools_used) VALUES (?, ?, ?, ?)")
-    .run(asker.id, question.content, answer, toolsUsed.join(","));
-  return { answer, toolsUsed };
-}
-
-function toAssistantError(err: unknown): AssistantError {
-  const setup =
-    "L'assistant n'est pas encore relié à Claude. Sur l'ordinateur qui fait tourner l'appli, lance « ant auth login » (ou mets ANTHROPIC_API_KEY=… dans le fichier .env.local à la racine du projet), puis relance « npm run dev ».";
-  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return new AssistantError(setup, 503);
-  if (err instanceof Anthropic.RateLimitError) return new AssistantError("Trop de questions d'un coup : réessaie dans une minute.", 429);
-  if (err instanceof Anthropic.APIConnectionError) return new AssistantError("Impossible de joindre Claude : vérifie la connexion internet.", 503);
-  if (err instanceof Anthropic.APIError) return new AssistantError(`Claude a renvoyé une erreur (${err.status ?? "?"}). Réessaie un peu plus tard.`, 502);
-  const message = err instanceof Error ? err.message : String(err);
-  if (/auth|api key|apikey|credential/i.test(message)) return new AssistantError(setup, 503);
-  return new AssistantError(`Erreur de l'assistant : ${message}`, 500);
 }

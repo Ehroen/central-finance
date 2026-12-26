@@ -6,7 +6,7 @@ import { Identite, openDb } from "./service";
 
 const email = (process.argv[2] ?? "").trim().toLowerCase();
 const service = { memberId: null, role: "service" as const };
-const identite = new Identite(openDb(), () => Promise.reject(new Error("lance d'abord l'application une première fois")));
+const identite = new Identite(openDb());
 
 try {
   const { logins } = await identite.members(service);

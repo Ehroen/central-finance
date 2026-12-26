@@ -9,20 +9,12 @@
 //   POST /actions        { action } : ajouter, modifier un membre, remplacer tout le foyer
 //   POST /invitations    { memberId, email } : mot de passe provisoire (admin)
 //   GET  /internal/session/:id   à qui est cette session (pour la passerelle)
-//   GET  /internal/members       tous les membres (pour les autres services)
 
 import type { Action } from "@cf/domain/actions";
-import type { Member } from "@cf/domain/types";
-import { HttpError, SERVICES, SESSION_COOKIE, callService, requireService, startService } from "@cf/service-kit";
+import { HttpError, SERVICES, SESSION_COOKIE, requireService, startService } from "@cf/service-kit";
 import { Identite, SESSION_DAYS, openDb } from "./service";
 
-const identite = new Identite(openDb(), async () => {
-  const [noyau, patrimoine] = await Promise.all([
-    callService<{ members: Member[]; demo: boolean }>("noyau", "/internal/legacy-members"),
-    callService<{ demo: boolean }>("patrimoine", "/internal/accounts"),
-  ]);
-  return { members: noyau.members, demo: noyau.demo && patrimoine.demo };
-});
+const identite = new Identite(openDb());
 
 // Pas d'attribut Secure : la V1 tourne en http sur le réseau de la maison.
 const cookie = (value: string, maxAge: number) => `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
@@ -68,10 +60,6 @@ await startService({
     app.get("/internal/session/:id", async (req) => {
       requireService(req.caller);
       return { session: identite.session((req.params as { id: string }).id) };
-    });
-    app.get("/internal/members", async (req) => {
-      requireService(req.caller);
-      return { members: (await identite.members(req.caller)).members };
     });
   },
 });

@@ -9,7 +9,6 @@ export { getMeta, setMeta, type Db };
 
 export const openDb = (file = process.env.CF_PATRIMOINE_DB ?? dataFile("patrimoine.db")): Db => openDatabase(file, MIGRATIONS);
 
-export const countAccounts = (conn: Db) => (conn.prepare("SELECT COUNT(*) AS n FROM accounts").get() as { n: number }).n;
 
 // ---------- Lecture ----------
 
@@ -76,9 +75,3 @@ export function writeAccounts(conn: Db, before: Account[], after: Account[]) {
 /** Les biens que ce service gardait avant que le service immobilier existe. Lus une fois, pour la reprise. */
 export const loadLegacyProperties = (conn: Db): Property[] =>
   (conn.prepare("SELECT account_id, property FROM legacy_properties ORDER BY rowid").all() as Row[]).map((r) => ({ ...(JSON.parse(String(r.property)) as PropertyDetails), accountId: String(r.account_id) }));
-
-/** Des comptes repris du noyau arrivent avec leur bien : on le met de côté pour le service immobilier. */
-export function writeLegacyProperties(conn: Db, accounts: Account[]) {
-  const insert = conn.prepare("INSERT INTO legacy_properties (account_id, property) VALUES (?, ?)");
-  for (const a of accounts) if (a.property) insert.run(a.id, JSON.stringify(a.property));
-}

@@ -12,11 +12,11 @@ const DAY = 24 * 3600 * 1000;
 const caller = (memberId: string, role: Caller["role"] = "membre"): Caller => ({ memberId, role });
 const isStatus = (status: number) => (err: { status?: number }) => err.status === status;
 
-/** Un service dont on contrôle l'heure ; members : ce que contenait l'ancienne base. */
-function service(members: Member[] = [], demo = false) {
+/** Un service dont on contrôle l'heure. */
+function service() {
   const conn = openDb(":memory:");
   const clock = { now: 1_800_000_000_000 };
-  return { s: new Identite(conn, async () => ({ members, demo }), () => clock.now), conn, clock };
+  return { s: new Identite(conn, () => clock.now), conn, clock };
 }
 
 /** Un foyer de démonstration : Matthieu, admin, a un compte ; Anne a été invitée. */
@@ -68,30 +68,14 @@ test("foyer vide ou démonstration : l'admin garde son compte", async () => {
   assert.deepEqual(members.map((m) => m.name), ["Paul", "Anne", "Arthur", "Jackie", "Marguerite", "Henri"]);
 });
 
-test("reprise : les membres et leurs réglages viennent de l'ancienne base", async () => {
-  const old = SEED_DATA.members.map((m) => ({ ...m, monthlyIncome: m.monthlyIncome + 1 }));
-  const { s } = service(old);
+test("foyer repris d'une ancienne version : l'admin sans compte de connexion se relie à lui-même", async () => {
+  const { s, conn } = service();
+  conn.exec("INSERT INTO members (id, name, role, monthly_income) VALUES ('matthieu', 'Matthieu', 'admin', 4321), ('anne', 'Anne', 'membre', 3600); INSERT INTO app_meta VALUES ('household', 'pret')");
   assert.deepEqual(await s.setupState(), { needed: true, adminName: "Matthieu" });
   const token = await s.setup({ name: "Matthieu", email: "m@test.fr", password: PASSWORD });
-  assert.equal(s.session(token)!.memberId, "matthieu", "relié à l'admin existant, pas de doublon");
+  assert.equal(s.session(token)!.memberId, "matthieu", "pas de doublon");
   assert.equal(s.me(caller("matthieu")).household, "pret", "de vraies données : rien à choisir");
-  const { members } = await s.members(caller("matthieu", "admin"));
-  assert.deepEqual(members.map((m) => [m.id, m.monthlyIncome, m.idleThreshold, m.emergencyMonths]), old.map((m) => [m.id, m.monthlyIncome, m.idleThreshold, m.emergencyMonths]));
-
-  const untouched = service(SEED_DATA.members, true).s;
-  await untouched.setup({ name: "Matthieu", email: "m@test.fr", password: PASSWORD });
-  assert.equal(untouched.me(caller("matthieu")).household, "a-choisir", "démonstration jamais modifiée : on propose encore le choix");
-});
-
-test("reprise impossible : on réessaie au lieu de démarrer vide", async () => {
-  let down = true;
-  const s = new Identite(openDb(":memory:"), async () => {
-    if (down) throw new Error("noyau arrêté");
-    return { members: SEED_DATA.members, demo: false };
-  });
-  await assert.rejects(s.setupState(), isStatus(503));
-  down = false;
-  assert.equal((await s.setupState()).adminName, "Matthieu");
+  assert.deepEqual((await s.members(caller("matthieu", "admin"))).members.map((m) => [m.id, m.monthlyIncome]).sort(), [["anne", 3600], ["matthieu", 4321]]);
 });
 
 test("connexion : e-mail sans casse, session de 30 jours, déconnexion", async () => {

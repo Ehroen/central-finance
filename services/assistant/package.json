@@ -1,8 +1,8 @@
 {
-  "name": "@cf/noyau",
+  "name": "@cf/assistant",
   "version": "0.2.0",
   "private": true,
-  "description": "Service temporaire : tout ce qui n'est pas encore découpé (assistant, reprise de l'ancienne base).",
+  "description": "Service assistant : « Poser une question », fiches d'aide et journal des questions.",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",

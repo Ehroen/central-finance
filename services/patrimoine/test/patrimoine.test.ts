@@ -1,4 +1,4 @@
-// Tests du service patrimoine sans HTTP : reprise, droits, actions.
+// Tests du service patrimoine sans HTTP : droits, actions.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Database from "better-sqlite3";
@@ -17,14 +17,13 @@ const withoutProperty = ({ property: _property, ...account }: Account) => accoun
 
 /** Un service qui contient les données de démonstration. */
 async function demoService() {
-  const p = new Patrimoine(openDb(":memory:"), async () => null, async () => {});
+  const p = new Patrimoine(openDb(":memory:"), async () => {});
   await p.run(admin, { type: "resetDemo" });
   return p;
 }
 
-test("premier lancement sans ancienne base : aucun compte", async () => {
-  const p = new Patrimoine(openDb(":memory:"), async () => ({ accounts: [], demo: false }), async () => {});
-  assert.deepEqual(await p.snapshot(admin), { accounts: [], demo: false });
+test("premier lancement : aucun compte", async () => {
+  assert.deepEqual(await new Patrimoine(openDb(":memory:"), async () => {}).snapshot(admin), { accounts: [], demo: false });
 });
 
 test("données de démonstration relues à l'identique, puis effacées", async () => {
@@ -37,16 +36,13 @@ test("données de démonstration relues à l'identique, puis effacées", async (
   assert.deepEqual(await p.snapshot(admin), { accounts: [], demo: false });
 });
 
-test("reprise des comptes de l'ancienne base", async () => {
-  const legacy = [{ ...SEED_DATA.accounts[0], name: "Repris" }];
-  const p = new Patrimoine(openDb(":memory:"), async () => ({ accounts: legacy, demo: false }), async () => {});
-  const { accounts, demo } = await p.snapshot(admin);
-  assert.equal(accounts.length, 1);
-  assert.equal(accounts[0].name, "Repris");
-  assert.equal(demo, false);
-  // Le bien de ce compte attend le service immobilier ; son crédit n'a pas été repris.
-  const { loanAccountId: _loan, ...property } = SEED_DATA.accounts[0].property!; // eslint-disable-line @typescript-eslint/no-unused-vars
-  assert.deepEqual(plain(await p.legacyProperties()), { properties: [plain({ ...property, accountId: "rp" })] });
+test("les biens d'avant le service immobilier lui sont transmis, sans crédit disparu", async () => {
+  const conn = openDb(":memory:");
+  const { property } = SEED_DATA.accounts[0];
+  conn.exec("INSERT INTO accounts (id, name, category) VALUES ('rp', 'Résidence', 'immobilier')");
+  conn.prepare("INSERT INTO legacy_properties (account_id, property) VALUES ('rp', ?)").run(JSON.stringify(property));
+  const { loanAccountId: _loan, ...rest } = property!; // eslint-disable-line @typescript-eslint/no-unused-vars
+  assert.deepEqual(plain(await new Patrimoine(conn, async () => {}).legacyProperties()), { properties: [plain({ ...rest, accountId: "rp" })] });
 });
 
 test("migration : les biens déjà saisis sont mis de côté avec tout leur historique", () => {
@@ -113,7 +109,7 @@ test("ajout, modification, suppression d'un compte", async () => {
 test("supprimer un compte détache d'abord ses objectifs", async () => {
   const detached: string[] = [];
   let down = false;
-  const p = new Patrimoine(openDb(":memory:"), async () => null, async (id) => {
+  const p = new Patrimoine(openDb(":memory:"), async (id) => {
     if (down) throw new Error("budget arrêté");
     detached.push(id);
   });

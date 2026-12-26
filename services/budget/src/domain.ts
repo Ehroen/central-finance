@@ -12,7 +12,7 @@ export const BUDGET_ACTIONS = new Set<Action["type"]>([
 ]);
 
 /** Ce qui appartient à ces membres. */
-export function onlyMembers(data: BudgetData, ids: string[]): BudgetData {
+function onlyMembers(data: BudgetData, ids: string[]): BudgetData {
   const theirs = <T extends { memberId: string }>(list: T[]) => list.filter((x) => ids.includes(x.memberId));
   return {
     targets: Object.fromEntries(Object.entries(data.targets).filter(([id]) => ids.includes(id))),

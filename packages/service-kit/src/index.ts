@@ -47,7 +47,7 @@ export const SERVICES = {
   budget: 4003,
   immobilier: 4004,
   conseil: 4005,
-  noyau: 4009,
+  assistant: 4006,
 } as const;
 
 export type ServiceName = keyof typeof SERVICES;

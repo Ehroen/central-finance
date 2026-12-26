@@ -1,4 +1,4 @@
-// Tests du service budget sans HTTP : reprise, droits, actions.
+// Tests du service budget sans HTTP : droits, actions.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Action } from "@cf/domain/actions";
@@ -6,7 +6,7 @@ import { SEED_DATA } from "@cf/domain/seed";
 import type { BudgetData } from "@cf/domain/types";
 import { EMPTY, openDb } from "../src/db";
 import { applyToBudget, assertCanWrite } from "../src/domain";
-import { Budget, type LegacySource } from "../src/service";
+import { Budget } from "../src/service";
 
 const admin = { memberId: "matthieu", role: "admin" as const };
 const anne = { memberId: "anne", role: "membre" as const };
@@ -17,52 +17,15 @@ const movement = { id: "x", date: "2026-12-20", amount: 5, type: "depense" as co
 const goal = { id: "objectif-x", name: "Test", target: 100, saved: 0 };
 const sub = { id: "abo-x", name: "Test", amount: 5, frequency: "mensuel" as const, category: "autre" as const };
 
-const nothing: LegacySource = async () => ({ budget: EMPTY, demo: false, members: [] });
-
 /** Un service qui contient les données de démonstration. */
 async function demoService() {
-  const b = new Budget(openDb(":memory:"), nothing);
+  const b = new Budget(openDb(":memory:"));
   await b.run(admin, { type: "resetDemo" });
   return b;
 }
 
-test("premier lancement sans ancienne base : rien", async () => {
-  assert.deepEqual(await new Budget(openDb(":memory:"), nothing).snapshot(admin), EMPTY);
-});
-
-test("reprise : tout ce qui a été saisi est repris, une seule fois", async () => {
-  const conn = openDb(":memory:");
-  const old: BudgetData = {
-    targets: { anne: { loisirs: 80 } },
-    budgets: [{ memberId: "anne", month: "2026-12-01", amounts: { loisirs: 12.5, autres: 3 } }],
-    // Un membre disparu depuis : ses saisies sont gardées quand même.
-    transactions: [{ ...movement, memberId: "anne" }, { ...movement, id: "y", memberId: "parti", type: "revenu", category: "prime" }],
-    subscriptions: [{ ...sub, memberId: "anne", day: 3 }],
-    goals: [{ ...goal, memberId: "anne", accountId: "c1", deadline: "2027-09-01" }],
-  };
-  assert.deepEqual(plain(await new Budget(conn, async () => ({ budget: old, demo: false, members: ["anne"] })).snapshot(admin)), plain(old));
-  const again = new Budget(conn, () => Promise.reject(new Error("déjà repris")));
-  assert.deepEqual(plain(await again.snapshot(admin)), plain(old));
-});
-
-test("reprise : la démonstration ne revient pas dans un vrai foyer", async () => {
-  const budget = applyToBudget(EMPTY, { type: "resetDemo" });
-  const members = SEED_DATA.members.map((m) => m.id);
-  const kept = await new Budget(openDb(":memory:"), async () => ({ budget, demo: true, members })).snapshot(admin);
-  assert.equal(kept.transactions.length, SEED_DATA.transactions.length);
-  assert.deepEqual(await new Budget(openDb(":memory:"), async () => ({ budget, demo: true, members: ["membre-1"] })).snapshot(admin), EMPTY);
-});
-
-test("reprise impossible : erreur claire, puis nouvel essai", async () => {
-  let down = true;
-  const b = new Budget(openDb(":memory:"), async () => {
-    if (down) throw new Error("noyau arrêté");
-    return { budget: { ...EMPTY, goals: [{ ...goal, memberId: "anne" }] }, demo: false, members: ["anne"] };
-  });
-  await assert.rejects(b.snapshot(admin), { status: 503 });
-  await assert.rejects(b.run(admin, { type: "deleteGoal", id: "objectif-x" }), { status: 503 });
-  down = false;
-  assert.equal((await b.snapshot(admin)).goals.length, 1);
+test("premier lancement : rien", async () => {
+  assert.deepEqual(await new Budget(openDb(":memory:")).snapshot(admin), EMPTY);
 });
 
 test("données de démonstration relues à l'identique, puis effacées", async () => {

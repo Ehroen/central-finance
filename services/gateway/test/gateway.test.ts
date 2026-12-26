@@ -41,7 +41,7 @@ async function fakeService(): Promise<string> {
 
 before(async () => {
   process.env.CF_IDENTITE_URL = await fakeService();
-  process.env.CF_NOYAU_URL = await fakeService();
+  process.env.CF_ASSISTANT_URL = await fakeService();
   process.env.CF_BUDGET_URL = await fakeService();
   process.env.CF_IMMOBILIER_URL = await fakeService();
   process.env.CF_CONSEIL_URL = await fakeService();
@@ -71,7 +71,7 @@ const get = (path: string, headers: Record<string, string> = {}) => fetch(url + 
 const post = (path: string, headers: Record<string, string>, body: string) => fetch(url + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
 
 test("santé : dit quel service ne répond pas", async () => {
-  assert.deepEqual(await (await get("/api/health")).json(), { gateway: true, services: { identite: true, patrimoine: false, budget: true, immobilier: true, conseil: true, noyau: true } });
+  assert.deepEqual(await (await get("/api/health")).json(), { gateway: true, services: { identite: true, patrimoine: false, budget: true, immobilier: true, conseil: true, assistant: true } });
 });
 
 test("sans session valable : 401 partout, rien n'est transmis", async () => {
@@ -127,9 +127,9 @@ test("sessions gardées en mémoire, oubliées dès qu'identite change", async (
 
 test("routes internes, refus du service, service arrêté, service inconnu", async () => {
   const headers = cookie("matthieu");
-  for (const path of ["/api/noyau/internal/legacy-members", "/api/identite/internal/members", "/api/identite/%69nternal/members"]) assert.equal((await get(path, headers)).status, 404, path);
+  for (const path of ["/api/noyau/assistant", "/api/identite/internal/members", "/api/identite/%69nternal/members"]) assert.equal((await get(path, headers)).status, 404, path);
   assert.equal(calls.length, 0);
-  assert.equal((await get("/api/noyau/refus", headers)).status, 403);
+  assert.equal((await get("/api/assistant/refus", headers)).status, 403);
   assert.equal((await get("/api/patrimoine/snapshot", headers)).status, 503);
   assert.equal((await get("/api/autre/snapshot", headers)).status, 404);
 });

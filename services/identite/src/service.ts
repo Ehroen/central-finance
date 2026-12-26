@@ -18,9 +18,6 @@ const MAX_PASSWORD = 200;
 
 export const openDb = (file = process.env.CF_IDENTITE_DB ?? dataFile("identite.db")): Db => openDatabase(file, MIGRATIONS);
 
-/** Membres de l'ancienne base du noyau. demo : personne n'a encore rien saisi. */
-export type LegacySource = () => Promise<{ members: Member[]; demo: boolean }>;
-
 /** « a-choisir » : le compte admin existe, mais il reste à choisir foyer vide ou démonstration. */
 export type Household = "a-choisir" | "pret";
 export type Session = { memberId: string; role: Member["role"]; mustChangePassword: boolean };
@@ -31,44 +28,23 @@ type UserRow = { id: number; member_id: string; email: string; password_hash: st
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 
 export class Identite {
-  private ready: Promise<void> | null = null;
   /** Empreinte factice : un e-mail inconnu prend le même temps qu'un mauvais mot de passe. */
   private readonly decoy = hashPassword(randomUUID());
 
   constructor(
     private readonly conn: Db,
-    private readonly legacy: LegacySource,
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Au premier lancement, reprend les membres et leurs réglages depuis l'ancienne base. */
-  private init(): Promise<void> {
-    this.ready ??= (async () => {
-      if (getMeta(this.conn, "initialized") === "1") return;
-      const old = await this.legacy();
-      this.conn.transaction(() => {
-        for (const m of old.members) this.writeMember(cleanMember(m));
-        this.setHousehold(old.members.length > 0 && !old.demo ? "pret" : "a-choisir");
-        setMeta(this.conn, "initialized", "1");
-      })();
-    })().catch((err) => {
-      this.ready = null;
-      throw new HttpError(503, `Identité : reprise des membres impossible (${err instanceof Error ? err.message : err}).`);
-    });
-    return this.ready;
-  }
-
   // ---------- Premier lancement ----------
 
-  /** Faut-il créer le compte administrateur ? adminName : l'admin repris de l'ancienne base. */
+  /** Faut-il créer le compte administrateur ? adminName : l'admin d'un foyer repris d'une ancienne version, sans compte de connexion. */
   async setupState(): Promise<{ needed: boolean; adminName: string | null }> {
-    await this.init();
     const needed = this.countUsers() === 0;
     return { needed, adminName: needed ? (this.loadMembers().find((m) => m.role === "admin")?.name ?? null) : null };
   }
 
   async setup(input: { name?: unknown; email?: unknown; password?: unknown }): Promise<string> {
-    await this.init();
     const refuse = () => new HttpError(409, "Le compte administrateur existe déjà : connecte-toi.");
     if (this.countUsers() > 0) throw refuse();
     const name = cleanName(input.name);
@@ -79,6 +55,7 @@ export class Identite {
       const old = this.loadMembers().find((m) => m.role === "admin");
       const member: Member = old ? { ...old, name } : { id: `membre-${randomUUID()}`, name, role: "admin", monthlyIncome: 0, idleThreshold: 2000, emergencyMonths: 3 };
       this.writeMember(member);
+      if (getMeta(this.conn, "household") === null) this.setHousehold("a-choisir");
       const { lastInsertRowid } = this.conn.prepare("INSERT INTO users (member_id, email, password_hash) VALUES (?, ?, ?)").run(member.id, email, hash);
       return this.openSession(Number(lastInsertRowid));
     })();
@@ -88,7 +65,6 @@ export class Identite {
 
   /** Vérifie l'e-mail et le mot de passe, ouvre une session et renvoie son identifiant secret. */
   async login(input: { email?: unknown; password?: unknown }): Promise<string> {
-    await this.init();
     const email = String(input.email ?? "").trim().toLowerCase().slice(0, 200);
     const user = this.conn.prepare("SELECT * FROM users WHERE email = ?").get(email) as UserRow | undefined;
     if (!(await this.checkPassword(email, input.password, user))) throw new HttpError(401, "E-mail ou mot de passe incorrect.");
@@ -156,7 +132,6 @@ export class Identite {
 
   /** L'admin voit tout ; un membre voit ses réglages et, des autres, seulement le prénom. */
   async members(caller: Caller): Promise<{ members: Member[]; logins: Login[] }> {
-    await this.init();
     const mine = (id: string) => isPrivileged(caller) || id === caller.memberId;
     const users = this.conn.prepare("SELECT * FROM users").all() as UserRow[];
     return {
@@ -191,7 +166,6 @@ export class Identite {
   }
 
   async run(caller: Caller, action: Action) {
-    await this.init();
     this.conn.transaction(() => {
       switch (action.type) {
         case "updateMember": {

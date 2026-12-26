@@ -21,7 +21,7 @@ export function openAssistant() {
 }
 
 export function AssistantPanel() {
-  const { me, dbStatus, dbError, fetchApi } = useStore();
+  const { me, isAdmin, dbStatus, dbError, fetchApi } = useStore();
   const [open, setOpen] = useState(false);
   const [threads, setThreads] = useState<Record<string, Message[]>>({});
   const [input, setInput] = useState("");
@@ -56,7 +56,7 @@ export function AssistantPanel() {
     setPending(true);
     let reply: Message;
     try {
-      const res = await fetchApi("noyau/assistant", {
+      const res = await fetchApi("assistant/questions", {
         method: "POST",
         body: JSON.stringify({ messages: history.map(({ role, content }) => ({ role, content })) }),
       });
@@ -92,7 +92,10 @@ export function AssistantPanel() {
               <h2 id={titleId} className="font-serif text-[21px] text-ink">
                 Poser une question
               </h2>
-              <p className="text-[13px] text-muted">L&apos;assistant lit les comptes de {me.name} pour répondre.</p>
+              <p className="text-[13px] text-muted">
+                L&apos;assistant lit {isAdmin ? "les comptes du foyer" : `les comptes de ${me.name}`} pour répondre.
+                {isAdmin ? null : " L'administrateur du foyer peut relire les questions posées."}
+              </p>
             </div>
             <button type="button" className="cf-button !px-3 !py-1.5" onClick={() => setOpen(false)} aria-label="Fermer">
               ✕
