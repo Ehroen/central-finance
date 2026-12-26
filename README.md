@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, identité 4001, patrimoine 4002, budget 4003, immobilier 4004, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
+Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, identité 4001, patrimoine 4002, budget 4003, immobilier 4004, conseil 4005, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
 
 ## Se connecter
 
@@ -37,13 +37,14 @@ Le site Next.js ne contient que les écrans. Tout `/api/…` part vers la passer
 | Patrimoine | `services/patrimoine` | Comptes, titulaires, relevés | `data/patrimoine.db` |
 | Budget | `services/budget` | Dépenses, plafonds, mouvements, abonnements, objectifs d'épargne | `data/budget.db` |
 | Immobilier | `services/immobilier` | Détails des biens, estimations et leur historique, prix par commune | `data/immobilier.db` |
-| Noyau (temporaire) | `services/noyau` | Taux, assistant | `data/central-finance.db` |
+| Conseil | `services/conseil` | Pistes, taux des livrets et leur historique, seuils des règles | `data/conseil.db` |
+| Noyau (temporaire) | `services/noyau` | Assistant | `data/central-finance.db` |
 | Domaine partagé | `packages/domain` | Types, actions, données de démo, calculs | – |
 | Socle des services | `packages/service-kit` | Serveur, santé, jeton interne, appels entre services | – |
 
 Un bien est un compte de `patrimoine` (nom, titulaires, valeur : son dernier relevé) complété par `immobilier` (surface, commune, crédit, estimations). Quand on supprime un compte, `patrimoine` prévient lui-même `budget`, qui détache les objectifs liés, et `immobilier`, qui oublie le bien ; si l'un des deux ne répond pas, rien n'est supprimé.
 
-Le noyau sera découpé en services `conseil` et `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
+Le noyau sera remplacé par un service `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
 
 ## Vérifier avant de pousser
 
@@ -61,9 +62,9 @@ npm run e2e                       # le vrai site dans un navigateur, sur une bas
 | --- | --- | --- |
 | 1. Fondations | Next.js + TypeScript + Tailwind, style G en composants, accueil | Fait |
 | 3. Écrans principaux | Saisie du mois, Comptes, Immobilier, Budget (roue budgétaire, abonnements), Pistes, Foyer | Fait (POC) |
-| 4. Pistes v0 | Règles selon revenu, argent qui dort, budget et abonnements | Fait (POC) |
+| 4. Pistes | Règles selon revenu, argent qui dort, budget et abonnements, calculées par le service `conseil` | Fait |
 | 2a. Base de données | SQLite locale, une base par service | Fait |
-| 2d. Microservices | Passerelle, services identité, patrimoine, budget et immobilier, noyau temporaire pour le reste | En cours |
+| 2d. Microservices | Passerelle, services identité, patrimoine, budget, immobilier et conseil, noyau temporaire pour le reste | En cours |
 | 2b. Assistant | « Poser une question » : agent Claude qui lit la base et les fiches d'aide (RAG) | Fait (POC) |
 | 2c. Accès | Connexion par e-mail et mot de passe, rôles admin / membre, invitations | Fait |
 | 5. Mise en ligne | Vraies données, invitations, sauvegardes | Plus tard (test en local pour l'instant) |
@@ -72,7 +73,7 @@ npm run e2e                       # le vrai site dans un navigateur, sur une bas
 
 ## Base de données
 
-Chaque service a son fichier SQLite dans `data/` (non versionné), créé vide au premier lancement : `identite.db` pour les membres et les connexions, `patrimoine.db` pour les comptes, `budget.db` pour le budget, `immobilier.db` pour les biens, `central-finance.db` pour le reste. Un nouveau service reprend au premier lancement les données de l'ancienne base unique, s'il y en a (l'ancienne base n'est pas modifiée). Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
+Chaque service a son fichier SQLite dans `data/` (non versionné), créé vide au premier lancement : `identite.db` pour les membres et les connexions, `patrimoine.db` pour les comptes, `budget.db` pour le budget, `immobilier.db` pour les biens, `conseil.db` pour les taux et les seuils, `central-finance.db` pour le reste. Un nouveau service reprend au premier lancement les données de l'ancienne base unique, s'il y en a (l'ancienne base n'est pas modifiée). Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
 
 Si des sommes avaient été saisies dans le navigateur avant la base, l'écran de premier lancement propose de les reprendre (une copie reste dans le navigateur).
 
@@ -90,12 +91,19 @@ Tables (`src/migrations.ts` de chaque service) :
 | `transactions` | dépenses et entrées d'argent au détail |
 | `subscriptions` | abonnements et prélèvements récurrents |
 | `goals` | objectifs d'épargne |
-| `regulated_rates` | taux et plafonds du Livret A, LDDS, LEP |
+| `regulated_rates` | taux et plafonds du Livret A, LDDS, LEP, une ligne par date d'effet |
+| `rules` | seuils des pistes changés par l'administrateur |
 | `knowledge_docs` + `knowledge_fts` | fiches d'aide et leur index de recherche plein texte (FTS5) |
 | `assistant_log` | questions posées à l'assistant et réponses |
 | `app_meta`, `schema_migrations` | réglages internes et version du schéma |
 
 Le site lit `GET /api/<service>/snapshot` et envoie chaque modification à `POST /api/<service>/actions` ; la même fonction `applyAction` (`packages/domain/src/actions.ts`) sert à l'écran et dans les services. Un membre ne reçoit que ses propres données ; seul l'admin voit tout le foyer.
+
+## Pistes et taux des livrets
+
+Le service `conseil` calcule les pistes à partir des comptes, du budget et des réglages de chaque membre, demandés aux autres services avec les droits de la personne connectée : un membre ne reçoit que ses pistes. Le site les redemande après chaque modification.
+
+Quand l'État change un taux (en général le 1er février et le 1er août), l'administrateur le saisit dans Foyer, « Taux des livrets », avec sa date d'effet. Un taux annoncé peut être saisi à l'avance : il s'applique tout seul le jour venu. Les pistes, les jauges de l'accueil, le détail des livrets et l'assistant utilisent ces taux. Les seuils des pistes (par exemple à partir de combien l'argent « dort ») se règlent au même endroit.
 
 ## Assistant « Poser une question »
 
