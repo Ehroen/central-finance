@@ -1,4 +1,4 @@
-# Image commune : le site ou un service, choisi par SERVICE (web, gateway, identite, patrimoine, noyau).
+# Image commune : le site ou un service, choisi par SERVICE (web, gateway, identite, patrimoine, budget, noyau).
 FROM node:22-bookworm-slim
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
@@ -8,6 +8,7 @@ COPY packages/service-kit/package.json packages/service-kit/
 COPY services/gateway/package.json services/gateway/
 COPY services/identite/package.json services/identite/
 COPY services/patrimoine/package.json services/patrimoine/
+COPY services/budget/package.json services/budget/
 COPY services/noyau/package.json services/noyau/
 RUN npm ci
 COPY . .

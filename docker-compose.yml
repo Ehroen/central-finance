@@ -5,6 +5,7 @@ x-env: &env
   CF_GATEWAY_URL: http://gateway:4000
   CF_IDENTITE_URL: http://identite:4001
   CF_PATRIMOINE_URL: http://patrimoine:4002
+  CF_BUDGET_URL: http://budget:4003
   CF_NOYAU_URL: http://noyau:4009
 
 services:
@@ -16,7 +17,7 @@ services:
   gateway:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: gateway } }
     environment: *env
-    depends_on: [identite, patrimoine, noyau]
+    depends_on: [identite, patrimoine, budget, noyau]
   identite:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: identite } }
     environment: *env
@@ -25,6 +26,10 @@ services:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: patrimoine } }
     environment: *env
     volumes: ["patrimoine-data:/data"]
+  budget:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: budget } }
+    environment: *env
+    volumes: ["budget-data:/data"]
   noyau:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: noyau } }
     environment:
@@ -35,4 +40,5 @@ services:
 volumes:
   identite-data:
   patrimoine-data:
+  budget-data:
   noyau-data:
