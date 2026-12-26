@@ -1,0 +1,17 @@
+{
+  "name": "@cf/identite",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Service identité : membres du foyer, comptes de connexion, sessions.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cf/domain": "*",
+    "@cf/service-kit": "*"
+  }
+}
