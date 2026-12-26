@@ -37,42 +37,42 @@ export function Subscriptions() {
   };
 
   return (
-    <section aria-labelledby="abos" className="glass-panel flex flex-col gap-5 p-7">
+    <section aria-labelledby="abos" className="cf-card flex flex-col gap-5 p-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 id="abos" className="text-[17px] font-semibold">
+          <h2 id="abos" className="font-serif text-[21px]">
             Abonnements récurrents
           </h2>
           <p className="text-sm text-muted">
-            <span className="font-semibold text-white">{formatEuro(Math.round(monthly))} par mois</span>, soit {formatEuro(Math.round(monthly * 12))} par an, pour {subs.length} abonnements.
+            <span className="font-semibold text-ink">{formatEuro(Math.round(monthly))} par mois</span>, soit {formatEuro(Math.round(monthly * 12))} par an, pour {subs.length} abonnements.
           </p>
         </div>
-        <button type="button" className="glass-pill px-5 py-2.5 font-semibold" onClick={() => setDraft(blank())}>
+        <button type="button" className="cf-primary px-5 py-2.5 font-semibold" onClick={() => setDraft(blank())}>
           Ajouter un abonnement
         </button>
       </div>
 
       {draft ? (
-        <form onSubmit={submit} className="grid gap-4 rounded-3xl bg-white/[0.03] p-5 sm:grid-cols-2 lg:grid-cols-5">
+        <form onSubmit={submit} className="grid gap-4 rounded-lg bg-canvas p-5 sm:grid-cols-2 lg:grid-cols-5">
           <label className="flex flex-col gap-1.5 lg:col-span-2">
             <span className="text-[13px] text-muted">Nom</span>
-            <input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="glass-input" placeholder="Netflix, salle de sport…" />
+            <input required value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="cf-input" placeholder="Netflix, salle de sport…" />
           </label>
           <MoneyInput label="Montant" value={draft.amount} onChange={(v) => setDraft({ ...draft, amount: v })} />
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] text-muted">Jour du prélèvement</span>
-            <input type="number" min={1} max={31} value={draft.day} placeholder="1 à 31" onChange={(e) => setDraft({ ...draft, day: e.target.value === "" ? "" : Number(e.target.value) })} className="glass-input text-right" />
+            <input type="number" min={1} max={31} value={draft.day} placeholder="1 à 31" onChange={(e) => setDraft({ ...draft, day: e.target.value === "" ? "" : Number(e.target.value) })} className="cf-input text-right" />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] text-muted">Fréquence</span>
-            <select value={draft.frequency} onChange={(e) => setDraft({ ...draft, frequency: e.target.value as Draft["frequency"] })} className="glass-input">
+            <select value={draft.frequency} onChange={(e) => setDraft({ ...draft, frequency: e.target.value as Draft["frequency"] })} className="cf-input">
               <option value="mensuel">Par mois</option>
               <option value="annuel">Par an</option>
             </select>
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-[13px] text-muted">Catégorie</span>
-            <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as SubscriptionCategory })} className="glass-input">
+            <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value as SubscriptionCategory })} className="cf-input">
               {(Object.keys(SUBSCRIPTION_CATEGORIES) as SubscriptionCategory[]).map((c) => (
                 <option key={c} value={c}>
                   {SUBSCRIPTION_CATEGORIES[c]}
@@ -83,7 +83,7 @@ export function Subscriptions() {
           {isAdmin ? (
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] text-muted">Payé par</span>
-              <select value={draft.memberId} onChange={(e) => setDraft({ ...draft, memberId: e.target.value })} className="glass-input">
+              <select value={draft.memberId} onChange={(e) => setDraft({ ...draft, memberId: e.target.value })} className="cf-input">
                 {data.members.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
@@ -93,10 +93,10 @@ export function Subscriptions() {
             </label>
           ) : null}
           <div className="flex items-end gap-3 sm:col-span-2 lg:col-span-4">
-            <button type="submit" className="glass-pill px-6 py-3 font-semibold">
+            <button type="submit" className="cf-primary px-6 py-3 font-semibold">
               {draft.id ? "Enregistrer" : "Ajouter"}
             </button>
-            <button type="button" className="glass-button" onClick={() => setDraft(null)}>
+            <button type="button" className="cf-button" onClick={() => setDraft(null)}>
               Annuler
             </button>
           </div>
@@ -111,8 +111,8 @@ export function Subscriptions() {
           </div>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {upcoming.map((s) => (
-              <li key={s.id} className="glass-tile flex items-center gap-3 p-3">
-                <span className="flex size-10 shrink-0 flex-col items-center justify-center rounded-xl bg-white/10 leading-none">
+              <li key={s.id} className="cf-tile flex items-center gap-3 p-3">
+                <span className="flex size-10 shrink-0 flex-col items-center justify-center rounded-md bg-track leading-none">
                   <span className="text-[15px] font-bold">{s.day ?? "?"}</span>
                   <span className="text-[10px] uppercase text-muted">{(s.day ?? 0) >= todayDay ? "ce mois" : "suivant"}</span>
                 </span>
@@ -129,7 +129,7 @@ export function Subscriptions() {
       {tips.length > 0 ? (
         <div className="grid gap-3 md:grid-cols-2">
           {tips.map((t) => (
-            <div key={t.id} className="glass-tile flex flex-col gap-1 p-4">
+            <div key={t.id} className="cf-tile flex flex-col gap-1 p-4">
               <span className="text-sm font-semibold">{t.title}</span>
               <span className="text-[13px] leading-relaxed text-muted">
                 {t.detail}
@@ -162,7 +162,7 @@ export function Subscriptions() {
           </thead>
           <tbody>
             {subs.map((s) => (
-              <tr key={s.id} className="border-t border-white/10">
+              <tr key={s.id} className="border-t border-line">
                 <td className="py-3 font-semibold">{s.name}</td>
                 <td className="py-3 text-muted">{SUBSCRIPTION_CATEGORIES[s.category]}</td>
                 <td className="py-3 text-muted">{s.day ? `le ${s.day}` : "—"}</td>
@@ -172,10 +172,10 @@ export function Subscriptions() {
                 <td className="py-3 text-right">
                   {canEdit(s) ? (
                     <span className="inline-flex gap-2">
-                      <button type="button" className="glass-button !px-3 !py-1.5 text-[13px]" onClick={() => setDraft({ ...s, day: s.day ?? "" })}>
+                      <button type="button" className="cf-button !px-3 !py-1.5 text-[13px]" onClick={() => setDraft({ ...s, day: s.day ?? "" })}>
                         Modifier
                       </button>
-                      <button type="button" className="glass-button !px-3 !py-1.5 text-[13px]" data-tone="danger" onClick={() => deleteSubscription(s.id)} aria-label={`Supprimer ${s.name}`}>
+                      <button type="button" className="cf-button !px-3 !py-1.5 text-[13px]" data-tone="danger" onClick={() => deleteSubscription(s.id)} aria-label={`Supprimer ${s.name}`}>
                         Retirer
                       </button>
                     </span>

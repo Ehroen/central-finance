@@ -2,7 +2,7 @@
 
 Plateforme de centralisation des finances de la famille : comptes courants, épargne réglementée, placements, immobilier et crédits, avec des dashboards dynamiques et des pistes d'investissement.
 
-Direction artistique : **G · Aurore** (fond noir violet, vagues lumineuses, panneaux de verre ; vert pour les hausses, rouge pour les baisses).
+Direction artistique : **Marine**, esprit banque privée (menu bleu nuit, cartes blanches à filets fins, titres à empattements, touche dorée ; vert pour les hausses, rouge pour les baisses).
 
 ## Démarrer
 

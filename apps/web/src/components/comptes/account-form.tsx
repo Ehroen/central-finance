@@ -41,15 +41,15 @@ export function AccountForm({ account, month, onDone }: { account?: Account; mon
     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] text-muted">Nom du compte</span>
-        <input required value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Livret A, PEA…" className="glass-input" />
+        <input required value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Livret A, PEA…" className="cf-input" />
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] text-muted">Établissement</span>
-        <input value={v.institution} onChange={(e) => set("institution", e.target.value)} placeholder="Ma banque" className="glass-input" />
+        <input value={v.institution} onChange={(e) => set("institution", e.target.value)} placeholder="Ma banque" className="cf-input" />
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-[13px] text-muted">Catégorie</span>
-        <select value={v.category} onChange={(e) => set("category", e.target.value as Category)} className="glass-input">
+        <select value={v.category} onChange={(e) => set("category", e.target.value as Category)} className="cf-input">
           {CATEGORY_ORDER.filter((c) => c !== "immobilier").map((c) => (
             <option key={c} value={c}>
               {CATEGORY_LABELS[c]}
@@ -60,7 +60,7 @@ export function AccountForm({ account, month, onDone }: { account?: Account; mon
       {v.category === "epargne-reglementee" ? (
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Type de livret</span>
-          <select value={v.regulated} onChange={(e) => set("regulated", e.target.value as RegulatedKind | "")} className="glass-input">
+          <select value={v.regulated} onChange={(e) => set("regulated", e.target.value as RegulatedKind | "")} className="cf-input">
             <option value="">Autre (PEL, CEL, livret jeune…)</option>
             {(Object.keys(REGULATED) as RegulatedKind[]).map((k) => (
               <option key={k} value={k}>
@@ -84,10 +84,10 @@ export function AccountForm({ account, month, onDone }: { account?: Account; mon
         <OwnersEditor value={v.owners} onChange={(o) => set("owners", o)} />
       </div>
       <div className="flex gap-3 sm:col-span-2">
-        <button type="submit" className="glass-pill px-6 py-3 font-semibold">
+        <button type="submit" className="cf-primary px-6 py-3 font-semibold">
           {account ? "Enregistrer" : "Ajouter le compte"}
         </button>
-        <button type="button" className="glass-button" onClick={onDone}>
+        <button type="button" className="cf-button" onClick={onDone}>
           Annuler
         </button>
       </div>

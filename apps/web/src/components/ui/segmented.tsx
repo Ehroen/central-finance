@@ -10,10 +10,10 @@ type Props<T extends string> = {
   size?: "sm" | "md";
 };
 
-/** Groupe de boutons en verre, un seul actif à la fois. */
+/** Groupe de boutons, un seul actif à la fois. */
 export function Segmented<T extends string>({ label, options, value, onChange, size = "md" }: Props<T>) {
   return (
-    <div role="group" aria-label={label} className={`glass-segment ${size === "sm" ? "[&_button]:px-3 [&_button]:py-1.5 [&_button]:text-[13px]" : ""}`}>
+    <div role="group" aria-label={label} className={`cf-segment ${size === "sm" ? "[&_button]:px-3 [&_button]:py-1.5 [&_button]:text-[13px]" : ""}`}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
           {o.label}

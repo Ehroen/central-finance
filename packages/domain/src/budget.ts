@@ -91,11 +91,11 @@ export function wheel(data: Data, scope: Scope, month: string): { slices: Slice[
     kind: c.kind,
   }));
   const subs = subscriptionsMonthly(data, scope);
-  if (subs > 0) slices.push({ id: "abonnements", label: "Abonnements", value: Math.round(subs), color: "#e879f9", kind: "envie" });
+  if (subs > 0) slices.push({ id: "abonnements", label: "Abonnements", value: Math.round(subs), color: "#5B6576", kind: "envie" });
   const income = incomeFor(data, scope, month).total;
   const spent = slices.reduce((s, x) => s + x.value, 0);
   const saved = Math.max(0, income - spent);
-  if (saved > 0) slices.push({ id: "epargne", label: "Épargne possible", value: Math.round(saved), color: "#3ddc97", kind: "epargne" });
+  if (saved > 0) slices.push({ id: "epargne", label: "Épargne possible", value: Math.round(saved), color: "#1F6B4A", kind: "epargne" });
   return { slices, income, spent, saved };
 }
 

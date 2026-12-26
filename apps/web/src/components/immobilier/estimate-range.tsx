@@ -11,22 +11,22 @@ export function EstimateRange({ low, mid, high, purchase, current }: { low: numb
   return (
     <div className="flex flex-col gap-2">
       <div className="relative h-9" role="img" aria-label={label}>
-        <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-white/10" />
+        <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-track" />
         <div
-          className="absolute top-1/2 h-3 -translate-y-1/2 rounded-full bg-gradient-to-r from-[#a78bfa] via-[#e879f9] to-[#fb923c] shadow-[0_0_18px_rgba(232,121,249,0.55)]"
+          className="absolute top-1/2 h-3 -translate-y-1/2 rounded-full bg-navy/25"
           style={{ left: pos(low), width: `calc(${pos(high)} - ${pos(low)})` }}
         />
-        <div className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#1a1026]" style={{ left: pos(mid) }} />
-        {purchase ? <Marker left={pos(purchase)} color="bg-white/60" /> : null}
+        <div className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-navy" style={{ left: pos(mid) }} />
+        {purchase ? <Marker left={pos(purchase)} color="bg-ink/60" /> : null}
         {current ? <Marker left={pos(current)} color="bg-gain" /> : null}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2 w-4 rounded-full bg-gradient-to-r from-[#a78bfa] to-[#fb923c]" /> Fourchette
+          <span className="inline-block h-2 w-4 rounded-full bg-navy/25" /> Fourchette
         </span>
         {purchase ? (
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-0.5 bg-white/60" /> Achat
+            <span className="inline-block h-3 w-0.5 bg-ink/60" /> Achat
           </span>
         ) : null}
         {current ? (

@@ -38,13 +38,13 @@ export function Pistes() {
         const items = all.filter((i) => i.topic === topic);
         if (items.length === 0) return null;
         return (
-          <section key={topic} aria-labelledby={`t-${topic}`} className="glass-panel flex flex-col gap-3 p-7">
-            <h2 id={`t-${topic}`} className="text-[17px] font-semibold">
+          <section key={topic} aria-labelledby={`t-${topic}`} className="cf-card flex flex-col gap-3 p-7">
+            <h2 id={`t-${topic}`} className="font-serif text-[21px]">
               {TOPIC_LABELS[topic]}
             </h2>
             <div className="grid gap-3 md:grid-cols-2">
               {items.map((i) => (
-                <article key={i.id} className="glass-tile flex flex-col gap-1.5 p-4">
+                <article key={i.id} className="cf-tile flex flex-col gap-1.5 p-4">
                   <h3 className="font-semibold">{i.title}</h3>
                   <p className="text-[13px] leading-relaxed text-muted">
                     {i.detail}
@@ -62,13 +62,13 @@ export function Pistes() {
         );
       })}
 
-      <section aria-labelledby="taux" className="glass-panel flex flex-col gap-3 p-7 text-sm">
-        <h2 id="taux" className="text-[17px] font-semibold">
+      <section aria-labelledby="taux" className="cf-card flex flex-col gap-3 p-7 text-sm">
+        <h2 id="taux" className="font-serif text-[21px]">
           Taux utilisés
         </h2>
         <div className="grid gap-3 sm:grid-cols-3">
           {Object.values(REGULATED).map((r) => (
-            <div key={r.label} className="glass-tile flex flex-col gap-1 p-4">
+            <div key={r.label} className="cf-tile flex flex-col gap-1 p-4">
               <span className="text-muted">{r.label}</span>
               <span className="text-xl font-semibold">{formatRate(r.rate)}</span>
               <span className="text-[13px] text-muted">plafond {formatEuro(r.ceiling)}</span>

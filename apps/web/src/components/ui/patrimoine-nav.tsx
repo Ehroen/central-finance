@@ -13,7 +13,7 @@ const TABS = [
 export function PatrimoineNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Patrimoine" className="glass-segment self-start">
+    <nav aria-label="Patrimoine" className="cf-segment self-start">
       {TABS.map((t) => {
         const active = pathname.startsWith(t.href);
         return (
@@ -21,7 +21,7 @@ export function PatrimoineNav() {
             key={t.href}
             href={t.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-full px-4 py-2 text-sm transition-colors ${active ? "bg-white/15 font-semibold text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]" : "text-muted hover:text-white"}`}
+            className="whitespace-nowrap"
           >
             {t.label}
           </Link>

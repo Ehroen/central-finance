@@ -43,8 +43,8 @@ export function Foyer() {
       <MyAccount />
 
       {isAdmin ? (
-        <section aria-labelledby="admin" className="glass-panel flex flex-col gap-5 p-7">
-          <h2 id="admin" className="text-[17px] font-semibold">
+        <section aria-labelledby="admin" className="cf-card flex flex-col gap-5 p-7">
+          <h2 id="admin" className="font-serif text-[21px]">
             Administration
           </h2>
           <form
@@ -58,9 +58,9 @@ export function Foyer() {
           >
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] text-muted">Nouveau membre</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom" className="glass-input sm:w-64" />
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom" className="cf-input sm:w-64" />
             </label>
-            <button type="submit" className="glass-pill px-6 py-3 font-semibold">
+            <button type="submit" className="cf-primary px-6 py-3 font-semibold">
               Ajouter
             </button>
           </form>
@@ -74,24 +74,24 @@ export function Foyer() {
               </p>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="glass-button" onClick={exportData}>
+              <button type="button" className="cf-button" onClick={exportData}>
                 Exporter une sauvegarde
               </button>
               {confirm ? (
                 <>
-                  <button type="button" className="glass-button !text-loss" onClick={() => restart(confirm)}>
+                  <button type="button" className="cf-button !text-loss" onClick={() => restart(confirm)}>
                     {confirm === "demo" ? "Confirmer : tout remettre aux données de démonstration" : "Confirmer : tout effacer"}
                   </button>
-                  <button type="button" className="glass-button" onClick={() => setConfirm(null)}>
+                  <button type="button" className="cf-button" onClick={() => setConfirm(null)}>
                     Annuler
                   </button>
                 </>
               ) : (
                 <>
-                  <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirm("demo")}>
+                  <button type="button" className="cf-button" data-tone="danger" onClick={() => setConfirm("demo")}>
                     Charger les données de démonstration
                   </button>
-                  <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirm("vide")}>
+                  <button type="button" className="cf-button" data-tone="danger" onClick={() => setConfirm("vide")}>
                     Tout effacer et repartir d&apos;un foyer vide
                   </button>
                 </>
@@ -107,7 +107,7 @@ export function Foyer() {
 function MemberCard({ member, net }: { member: Member; net: number }) {
   const { updateMember, me, isAdmin } = useStore();
   return (
-    <section aria-labelledby={`m-${member.id}`} className="glass-panel flex flex-col gap-4 p-7">
+    <section aria-labelledby={`m-${member.id}`} className="cf-card flex flex-col gap-4 p-7">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={`m-${member.id}`} className="text-xl font-semibold">
           {member.name}
@@ -115,12 +115,12 @@ function MemberCard({ member, net }: { member: Member; net: number }) {
         </h2>
         <span className="font-semibold">{formatEuro(net)}</span>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <MoneyInput label="Revenu net mensuel" value={member.monthlyIncome || ""} placeholder="0" onChange={(v) => updateMember(member.id, { monthlyIncome: v === "" ? 0 : Number(v) })} />
         <MoneyInput label="Seuil du compte courant" value={member.idleThreshold} onChange={(v) => updateMember(member.id, { idleThreshold: v === "" ? 0 : Number(v) })} />
-        <label className="flex flex-col gap-1.5">
+        <label className="flex flex-col gap-1.5 sm:col-span-2">
           <span className="text-[13px] text-muted">Épargne de précaution</span>
-          <select value={member.emergencyMonths} onChange={(e) => updateMember(member.id, { emergencyMonths: Number(e.target.value) })} className="glass-input">
+          <select value={member.emergencyMonths} onChange={(e) => updateMember(member.id, { emergencyMonths: Number(e.target.value) })} className="cf-input">
             {[3, 4, 6, 9, 12].map((n) => (
               <option key={n} value={n}>
                 {n} mois de dépenses

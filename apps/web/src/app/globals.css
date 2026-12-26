@@ -1,115 +1,121 @@
 @import "tailwindcss";
 
 /*
- * Direction artistique G · Aurore
- * Fond noir violet, vagues aux bords lumineux, panneaux de verre très transparents.
+ * Direction artistique « Marine », esprit banque privée.
+ * Menu bleu nuit, contenu sur fond clair, cartes blanches à filets fins,
+ * titres et grands montants en caractères à empattements, touche dorée discrète.
  * Vert pour ce qui monte, rouge pour ce qui baisse.
  */
 :root {
-  --cf-ink: #07050b;
-  --cf-text: #f8f7fa;
-  --cf-text-muted: rgba(255, 255, 255, 0.8);
-  --cf-gain: #3ddc97;
-  --cf-loss: #f87171;
-  /* Verre teinté assez opaque pour que les vagues ne gênent pas la lecture. */
-  --cf-glass: rgba(20, 14, 31, 0.84);
-  --cf-glass-strong: rgba(255, 255, 255, 0.14);
-  --cf-glass-border: rgba(255, 255, 255, 0.14);
+  --cf-canvas: #f4f5f7;
+  --cf-surface: #ffffff;
+  --cf-ink: #0e1e3a;
+  --cf-muted: #556071;
+  --cf-line: #e6e8ec;
+  --cf-line-strong: #c8cdd6;
+  --cf-track: #eef0f3;
+  --cf-navy: #0e1e3a;
+  --cf-gold: #c9a962;
+  --cf-gold-ink: #7a5c24;
+  --cf-gain: #1f6b4a;
+  --cf-loss: #a33a3a;
+  --cf-loss-soft: #f8ecec;
 }
 
 @theme inline {
+  --color-canvas: var(--cf-canvas);
+  --color-surface: var(--cf-surface);
   --color-ink: var(--cf-ink);
-  --color-text: var(--cf-text);
-  --color-muted: var(--cf-text-muted);
+  --color-text: var(--cf-ink);
+  --color-muted: var(--cf-muted);
+  --color-line: var(--cf-line);
+  --color-line-strong: var(--cf-line-strong);
+  --color-track: var(--cf-track);
+  --color-navy: var(--cf-navy);
+  --color-gold: var(--cf-gold);
+  --color-gold-ink: var(--cf-gold-ink);
   --color-gain: var(--cf-gain);
   --color-loss: var(--cf-loss);
+  --color-loss-soft: var(--cf-loss-soft);
   --font-sans: var(--font-inter);
+  --font-serif: var(--font-caslon), Georgia, serif;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background: var(--cf-ink);
-  color: var(--cf-text);
+  background: var(--cf-canvas);
+  color: var(--cf-ink);
   font-family: var(--font-inter), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Panneau de verre : la surface de base de toute l'interface. */
-.glass-panel {
-  background: var(--cf-glass);
-  border: 1px solid var(--cf-glass-border);
-  border-radius: 32px;
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.28),
-    0 30px 80px rgba(0, 0, 0, 0.5);
+/* Carte blanche : la surface de base de toute l'interface. */
+.cf-card {
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-line);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(14, 30, 58, 0.04);
 }
 
-/* Tuile à l'intérieur d'un panneau. */
-.glass-tile {
-  /* Teinte claire sur un fond sombre : lisible dans un panneau comme posée sur les vagues. */
-  background: linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.06)), rgba(20, 14, 31, 0.6);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-radius: 20px;
+/* Bloc gris clair à l'intérieur d'une carte. */
+.cf-tile {
+  background: #f7f8fa;
+  border: 1px solid var(--cf-line);
+  border-radius: 6px;
 }
 
-/* Bouton pilule en verre, l'action principale. */
-.glass-pill {
+/* Bouton bleu nuit, l'action principale. */
+.cf-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  backdrop-filter: blur(14px) saturate(180%);
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.6),
-    inset 0 -10px 18px rgba(192, 132, 252, 0.22),
-    0 14px 34px rgba(0, 0, 0, 0.45);
-  transition: background 160ms ease, transform 160ms ease;
+  min-height: 44px;
+  border-radius: 4px;
+  background: var(--cf-navy);
+  color: #fff;
+  font-weight: 500;
+  transition: background 160ms ease;
 }
-.glass-pill:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-.glass-pill:active {
-  transform: scale(0.98);
+.cf-primary:hover {
+  background: #1b3160;
 }
 
 /* Groupe de choix (périmètre, période). */
-.glass-segment {
+.cf-segment {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 5px;
-  border-radius: 999px;
-  background: rgba(20, 14, 31, 0.84);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--cf-glass-border);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--cf-track);
 }
-.glass-segment button {
-  border-radius: 999px;
-  padding: 8px 16px;
+.cf-segment > button,
+.cf-segment > a {
+  border-radius: 4px;
+  padding: 8px 14px;
   font-size: 14px;
-  color: var(--cf-text-muted);
+  color: var(--cf-muted);
   transition: background 160ms ease, color 160ms ease;
   cursor: pointer;
 }
-.glass-segment button[aria-pressed="true"] {
-  background: var(--cf-glass-strong);
-  color: #fff;
+.cf-segment > button:hover,
+.cf-segment > a:hover {
+  color: var(--cf-ink);
+}
+.cf-segment > button[aria-pressed="true"],
+.cf-segment > a[aria-current="page"] {
+  background: var(--cf-surface);
+  color: var(--cf-ink);
   font-weight: 600;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 1px 2px rgba(14, 30, 58, 0.12);
 }
 
 :focus-visible {
-  outline: 2px solid #c084fc;
+  outline: 2px solid var(--cf-gold);
   outline-offset: 2px;
 }
 
@@ -119,73 +125,62 @@ body {
   }
 }
 
-/* Champs de saisie en verre. */
-.glass-input {
+/* Champs de saisie. */
+.cf-input {
   width: 100%;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  padding: 10px 14px;
+  border-radius: 4px;
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-line-strong);
+  padding: 10px 12px;
   font-size: 15px;
-  color: #fff;
-  transition: border-color 160ms ease, background 160ms ease;
+  color: var(--cf-ink);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
 }
-.glass-input:hover {
-  border-color: rgba(255, 255, 255, 0.28);
+.cf-input:hover {
+  border-color: #9aa3b2;
 }
-.glass-input:focus {
+.cf-input:focus {
   outline: none;
-  border-color: #c084fc;
-  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--cf-navy);
+  box-shadow: 0 0 0 3px rgba(14, 30, 58, 0.12);
 }
-.glass-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-select.glass-input option {
-  background: #140e1e;
-  color: #fff;
-}
-input[type="number"].glass-input {
-  font-variant-numeric: tabular-nums;
+.cf-input::placeholder {
+  color: #7a8394;
 }
 
 /* Bouton secondaire, discret. */
-.glass-button {
+.cf-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 999px;
-  padding: 8px 16px;
+  border-radius: 4px;
+  padding: 8px 14px;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-weight: 500;
+  color: var(--cf-ink);
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-line-strong);
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
-.glass-button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+.cf-button:hover {
+  background: var(--cf-canvas);
 }
-.glass-button[data-tone="danger"]:hover {
+.cf-button[data-tone="danger"]:hover {
   color: var(--cf-loss);
-  border-color: rgba(248, 113, 113, 0.5);
+  border-color: var(--cf-loss);
 }
-.glass-button[aria-pressed="true"] {
-  background: var(--cf-glass-strong);
+.cf-button[aria-pressed="true"] {
+  background: var(--cf-navy);
+  border-color: var(--cf-navy);
   color: #fff;
-  font-weight: 600;
 }
 
-/* Titres et sous-titres posés directement sur le fond : une ombre légère les détache des vagues. */
-.on-aurora {
-  text-shadow: 0 1px 12px rgba(7, 5, 11, 0.9), 0 1px 2px rgba(7, 5, 11, 0.9);
-}
-
-/* Barre collée en bas d'écran : presque opaque, le contenu défile dessous. */
-.glass-bar {
-  background: #100b1a;
+/* Barre collée en bas d'écran : opaque, le contenu défile dessous. */
+.cf-bar {
+  background: var(--cf-surface);
+  border-top: 1px solid var(--cf-line);
   position: sticky;
   z-index: 10;
 }

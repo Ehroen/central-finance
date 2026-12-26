@@ -1,7 +1,7 @@
 // Le tout premier lancement, sur une base vide : compte administrateur, foyer vide,
 // données de démonstration, invitations. Les sessions ouvertes servent aux autres tests.
 import { expect, test } from "@playwright/test";
-import { INVITED, PAGES, PASSWORD, collectErrors, cutElements, emailOf, open, sessionOf, signIn } from "./outils";
+import { collectErrors, cutElements, emailOf, INVITED, netWorth, open, PAGES, PASSWORD, sessionOf, signIn } from "./outils";
 
 test.describe.configure({ mode: "serial", retries: 0 });
 const passwords: Record<string, string> = {};
@@ -25,7 +25,7 @@ test("créer le compte administrateur, puis un foyer vide", async ({ page }) => 
   expect(await cutElements(page)).toEqual([]);
   await page.getByRole("button", { name: /Commencer avec un foyer vide/ }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("0 €");
+  await expect(netWorth(page)).toContainText("0 €");
   // Sans aucune donnée, chaque page s'ouvre quand même.
   for (const { path } of PAGES) {
     await open(page, path);
@@ -40,7 +40,7 @@ test("charger la démonstration et inviter les membres", async ({ browser }) => 
   await open(page, "/foyer");
   await page.getByRole("button", { name: "Charger les données de démonstration" }).click();
   await page.getByRole("button", { name: /Confirmer/ }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("970 850 €");
+  await expect(netWorth(page)).toContainText("970 850 €");
 
   await open(page, "/foyer");
   for (const member of INVITED) {
@@ -72,7 +72,7 @@ for (const member of INVITED) {
     await page.getByLabel("Nouveau mot de passe, encore une fois").fill(PASSWORD);
     await page.getByRole("button", { name: "Enregistrer et entrer" }).click();
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("€");
+    await expect(netWorth(page)).toContainText("€");
     await context.storageState({ path: sessionOf(member) });
   });
 }

@@ -46,7 +46,7 @@ export function Immobilier() {
       <PatrimoineNav />
       <PageHeader title="Immobilier" subtitle={`${lines.length} ${lines.length > 1 ? "biens" : "bien"} · valeurs au ${formatMonthLong(month)}`}>
         <ScopePicker />
-        <button type="button" className="glass-pill px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>
+        <button type="button" className="cf-primary px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>
           Ajouter un bien
         </button>
       </PageHeader>
@@ -63,15 +63,15 @@ export function Immobilier() {
       </section>
 
       {adding ? (
-        <section aria-label="Nouveau bien" className="glass-panel p-5 sm:p-7">
-          <h2 className="mb-5 text-[17px] font-semibold">Nouveau bien</h2>
+        <section aria-label="Nouveau bien" className="cf-card p-5 sm:p-7">
+          <h2 className="mb-5 font-serif text-[21px]">Nouveau bien</h2>
           <PropertyForm month={month} onDone={() => setAdding(false)} />
         </section>
       ) : null}
 
       {lines.length === 0 && !adding ? (
-        <section className="glass-panel flex flex-col items-start gap-3 p-7">
-          <h2 className="text-[17px] font-semibold">Aucun bien pour l&apos;instant</h2>
+        <section className="cf-card flex flex-col items-start gap-3 p-7">
+          <h2 className="font-serif text-[21px]">Aucun bien pour l&apos;instant</h2>
           <p className="text-muted">Ajoute un appartement ou une maison : Central Finance estime sa valeur avec les prix de vente de sa commune.</p>
         </section>
       ) : null}
@@ -85,9 +85,9 @@ export function Immobilier() {
 
 function Tile({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: string; tone?: "loss" }) {
   return (
-    <div className="glass-tile flex flex-col gap-1 p-5">
+    <div className="cf-tile flex flex-col gap-1 p-5">
       <span className="text-[13px] text-muted">{label}</span>
-      <span className={`text-2xl font-bold tracking-[-0.02em] ${tone === "loss" ? "text-loss" : ""}`}>{value}</span>
+      <span className={`font-serif text-2xl ${tone === "loss" ? "text-loss" : ""}`}>{value}</span>
       {hint ? <span className="text-[13px] text-muted">{hint}</span> : null}
     </div>
   );
@@ -109,7 +109,7 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
   const full = balanceAt(account, month);
 
   return (
-    <section aria-labelledby={`bien-${account.id}`} className="glass-panel flex flex-col gap-5 p-5 sm:p-7">
+    <section aria-labelledby={`bien-${account.id}`} className="cf-card flex flex-col gap-5 p-5 sm:p-7">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 id={`bien-${account.id}`} className="text-xl font-semibold">
@@ -125,7 +125,7 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
           </span>
         </div>
         <div className="flex flex-col sm:items-end">
-          <span className="text-2xl font-bold tracking-[-0.02em]">{formatEuro(Math.round(value))}</span>
+          <span className="font-serif text-2xl">{formatEuro(Math.round(value))}</span>
           <span className="text-[13px] text-muted">
             {share < 1 ? `ta part (${Math.round(share * 100)} %)` : ""}
             {share < 1 && !isNew ? " · " : ""}
@@ -159,7 +159,7 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
                   </span>
                 </>
               ) : (
-                <div className="flex flex-col items-start gap-2 rounded-3xl bg-white/[0.04] p-5">
+                <div className="flex flex-col items-start gap-2 rounded-lg bg-canvas p-5">
                   <span className="font-semibold">Pas encore estimé</span>
                   <span className="text-sm text-muted">Lance l&apos;estimation : elle part du prix médian au m² des ventes de la commune.</span>
                 </div>
@@ -178,18 +178,18 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
           </div>
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="glass-pill px-5 py-2.5 text-sm font-semibold" onClick={() => setEditing(true)}>
+              <button type="button" className="cf-primary px-5 py-2.5 text-sm font-semibold" onClick={() => setEditing(true)}>
                 {est ? "Mettre à jour l'estimation" : "Estimer ce bien"}
               </button>
-              <button type="button" className="glass-button" onClick={() => setEditing(true)}>
+              <button type="button" className="cf-button" onClick={() => setEditing(true)}>
                 Modifier
               </button>
               {confirm ? (
-                <button type="button" className="glass-button !text-loss" onClick={() => deleteAccount(account.id)}>
+                <button type="button" className="cf-button !text-loss" onClick={() => deleteAccount(account.id)}>
                   Confirmer la suppression
                 </button>
               ) : (
-                <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirm(true)}>
+                <button type="button" className="cf-button" data-tone="danger" onClick={() => setConfirm(true)}>
                   Supprimer
                 </button>
               )}
@@ -203,7 +203,7 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
 
 function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-2xl bg-white/[0.04] p-3.5">
+    <div className="flex flex-col gap-0.5 rounded-md bg-canvas p-3.5">
       <dt className="text-[13px] text-muted">{label}</dt>
       <dd className="font-semibold">{value}</dd>
       {hint ? <dd className="text-[13px] text-muted">{hint}</dd> : null}

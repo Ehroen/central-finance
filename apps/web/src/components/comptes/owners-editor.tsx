@@ -23,7 +23,7 @@ export function OwnersEditor({ value, onChange }: { value: Owner[]; onChange: (o
         {data.members.map((m) => {
           const locked = !isAdmin && m.id === me.id;
           return (
-            <button key={m.id} type="button" aria-pressed={selected.has(m.id)} disabled={locked} onClick={() => toggle(m.id)} className="glass-button disabled:cursor-default">
+            <button key={m.id} type="button" aria-pressed={selected.has(m.id)} disabled={locked} onClick={() => toggle(m.id)} className="cf-button disabled:cursor-default">
               {m.name}
             </button>
           );

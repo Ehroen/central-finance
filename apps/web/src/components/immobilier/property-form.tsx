@@ -113,13 +113,13 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
       <div className="grid content-start gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 sm:col-span-2">
           <span className="text-[13px] text-muted">Nom du bien</span>
-          <input required value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Appartement Croix-Rousse" className="glass-input" />
+          <input required value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="Appartement Croix-Rousse" className="cf-input" />
         </label>
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-[13px] text-muted">Type</legend>
           <div className="flex gap-2">
             {(["appartement", "maison"] as const).map((k) => (
-              <button key={k} type="button" aria-pressed={v.kind === k} onClick={() => set("kind", k)} className="glass-button">
+              <button key={k} type="button" aria-pressed={v.kind === k} onClick={() => set("kind", k)} className="cf-button">
                 {k === "appartement" ? "Appartement" : "Maison"}
               </button>
             ))}
@@ -128,38 +128,38 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
         <CommuneSearch value={v.place} onChange={(place) => set("place", place)} />
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Surface habitable (m²)</span>
-          <input required type="number" min={1} inputMode="decimal" value={v.surface} onChange={(e) => set("surface", e.target.value === "" ? "" : Number(e.target.value))} className="glass-input text-right" />
+          <input required type="number" min={1} inputMode="decimal" value={v.surface} onChange={(e) => set("surface", e.target.value === "" ? "" : Number(e.target.value))} className="cf-input text-right" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Pièces</span>
-          <input type="number" min={1} value={v.rooms} onChange={(e) => set("rooms", e.target.value === "" ? "" : Number(e.target.value))} className="glass-input text-right" />
+          <input type="number" min={1} value={v.rooms} onChange={(e) => set("rooms", e.target.value === "" ? "" : Number(e.target.value))} className="cf-input text-right" />
         </label>
         <fieldset className="flex flex-col gap-1.5 sm:col-span-2">
           <legend className="mb-1.5 text-[13px] text-muted">État</legend>
           <div className="flex flex-wrap gap-2">
             {(Object.keys(CONDITION_LABELS) as PropertyCondition[]).map((c) => (
-              <button key={c} type="button" aria-pressed={v.condition === c} onClick={() => set("condition", c)} className="glass-button">
+              <button key={c} type="button" aria-pressed={v.condition === c} onClick={() => set("condition", c)} className="cf-button">
                 {CONDITION_LABELS[c]}
               </button>
             ))}
           </div>
         </fieldset>
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          <button type="button" aria-pressed={v.outdoor} onClick={() => set("outdoor", !v.outdoor)} className="glass-button">
+          <button type="button" aria-pressed={v.outdoor} onClick={() => set("outdoor", !v.outdoor)} className="cf-button">
             Balcon, terrasse ou jardin
           </button>
-          <button type="button" aria-pressed={v.poorEnergy} onClick={() => set("poorEnergy", !v.poorEnergy)} className="glass-button">
+          <button type="button" aria-pressed={v.poorEnergy} onClick={() => set("poorEnergy", !v.poorEnergy)} className="cf-button">
             DPE F ou G
           </button>
         </div>
         <MoneyInput label="Prix d'achat" value={v.purchasePrice} onChange={(x) => set("purchasePrice", x)} />
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Année d&apos;achat</span>
-          <input type="number" min={1950} max={2100} value={v.purchaseYear} onChange={(e) => set("purchaseYear", e.target.value === "" ? "" : Number(e.target.value))} className="glass-input text-right" />
+          <input type="number" min={1950} max={2100} value={v.purchaseYear} onChange={(e) => set("purchaseYear", e.target.value === "" ? "" : Number(e.target.value))} className="cf-input text-right" />
         </label>
         <label className="flex flex-col gap-1.5 sm:col-span-2">
           <span className="text-[13px] text-muted">Crédit associé</span>
-          <select value={v.loanAccountId} onChange={(e) => set("loanAccountId", e.target.value)} className="glass-input">
+          <select value={v.loanAccountId} onChange={(e) => set("loanAccountId", e.target.value)} className="cf-input">
             <option value="">Aucun, le bien est payé</option>
             {loans.map((l) => (
               <option key={l.id} value={l.id}>
@@ -173,12 +173,12 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
         </div>
       </div>
 
-      <aside className="glass-tile flex flex-col gap-4 self-start p-5 sm:p-6" aria-live="polite">
+      <aside className="cf-tile flex flex-col gap-4 self-start p-5 sm:p-6" aria-live="polite">
         <h3 className="text-[15px] font-semibold">Estimation</h3>
         {est ? (
           <>
             <div className="flex flex-col">
-              <span className="text-4xl font-bold tracking-[-0.03em]">{formatEuro(est.mid)}</span>
+              <span className="font-serif text-4xl">{formatEuro(est.mid)}</span>
               <span className="text-[13px] text-muted">
                 Fourchette {formatEuro(est.low)} à {formatEuro(est.high)}
               </span>
@@ -208,7 +208,7 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
         <MoneyInput label="Prix au m² connu (facultatif, prioritaire)" value={v.manualPricePerM2} onChange={(x) => set("manualPricePerM2", x)} placeholder="ex. 5 200" />
         <MoneyInput label="Valeur à retenir dans le patrimoine" value={v.value} onChange={(x) => set("value", x)} placeholder={est ? String(est.mid) : ""} />
         {est && v.value !== "" && v.value !== est.mid ? (
-          <button type="button" className="glass-button self-start" onClick={() => set("value", est.mid)}>
+          <button type="button" className="cf-button self-start" onClick={() => set("value", est.mid)}>
             Retenir l&apos;estimation ({formatEuro(est.mid)})
           </button>
         ) : null}
@@ -216,10 +216,10 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
           Prix médian des ventes de logements anciens. Source : Terralyse, d&apos;après DVF (DGFiP), Licence Ouverte 2.0. Une estimation indicative, pas une expertise.
         </p>
         <div className="flex flex-wrap gap-3">
-          <button type="submit" className="glass-pill px-6 py-3 font-semibold">
+          <button type="submit" className="cf-primary px-6 py-3 font-semibold">
             {account ? "Enregistrer" : "Ajouter le bien"}
           </button>
-          <button type="button" className="glass-button" onClick={onDone}>
+          <button type="button" className="cf-button" onClick={onDone}>
             Annuler
           </button>
         </div>

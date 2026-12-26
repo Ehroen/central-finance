@@ -1,6 +1,6 @@
 // Se connecter, se déconnecter, et ne rien pouvoir lire ni modifier chez les autres.
 import { expect, test } from "@playwright/test";
-import { PAGES, PASSWORD, emailOf, open, sessionOf, signIn } from "./outils";
+import { emailOf, netWorth, open, PAGES, PASSWORD, sessionOf, signIn } from "./outils";
 
 const as = (member: string) => ({ storageState: async ({}, use: (v: string) => Promise<void>) => use(sessionOf(member)) });
 
@@ -31,11 +31,11 @@ test.describe("sans session", () => {
     await page.getByLabel("Mot de passe", { exact: true }).fill(PASSWORD);
     await page.getByRole("button", { name: "Se connecter" }).click();
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("€");
+    await expect(netWorth(page)).toContainText("€");
 
     const cookie = (await context.cookies()).find((c) => c.name === "cf_session")!;
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
-    await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: "Se déconnecter" }).click();
+    await page.getByRole("complementary").getByRole("button", { name: "Se déconnecter" }).click();
     await expect(page.getByRole("heading", { name: "Connexion" })).toBeVisible();
     // L'ancien cookie, même recopié, ne sert plus à rien.
     expect((await page.request.get("/api/identite/me", { headers: { cookie: `cf_session=${cookie.value}` } })).status()).toBe(401);

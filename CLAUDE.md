@@ -23,7 +23,7 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 
 ## Style
 
-- Direction artistique « G · Aurore » : fond noir violet, vagues lumineuses, panneaux de verre (`glass-*` dans `apps/web/src/app/globals.css`), hausses en vert #3DDC97, baisses en rouge #F87171. Appli simple : 5 onglets (Accueil, Budget, Patrimoine, Pistes, Foyer).
+- Direction artistique « Marine », esprit banque privée, sobre : menu bleu nuit à gauche (bandeau en haut sur téléphone), contenu sur fond gris très clair, cartes blanches à filets fins, titres et grands montants en Libre Caslon, texte en Inter, touche dorée discrète. Classes `cf-*` et couleurs (`ink`, `muted`, `line`, `navy`, `gold`, `gain`, `loss`…) dans `apps/web/src/app/globals.css`. Hausses en vert #1F6B4A, baisses en rouge #A33A3A. Maquette de référence : https://claude.ai/artifact/6F37F5byxMMHv6Mez8r5E5 (B · Marine). Appli simple : 5 onglets (Accueil, Budget, Patrimoine, Pistes, Foyer).
 - Ordinateur d'abord, mais aucune page ne doit déborder à 390 px de large.
 - Textes de l'interface en français simple, lisibles par des parents non spécialistes.
 

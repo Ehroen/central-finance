@@ -10,9 +10,9 @@ export function MyAccount() {
   const [state, setState] = useState<"fermé" | "ouvert" | "changé">("fermé");
   const email = logins.find((l) => l.memberId === me.id)?.email;
   return (
-    <section aria-labelledby="mon-compte" className="glass-panel flex flex-col gap-4 p-7">
+    <section aria-labelledby="mon-compte" className="cf-card flex flex-col gap-4 p-7">
       <div className="flex flex-col gap-1">
-        <h2 id="mon-compte" className="text-[17px] font-semibold">
+        <h2 id="mon-compte" className="font-serif text-[21px]">
           Mon compte
         </h2>
         <p className="break-words text-sm text-muted">Tu te connectes avec {email}.</p>
@@ -28,10 +28,10 @@ export function MyAccount() {
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="glass-button" aria-expanded={state === "ouvert"} onClick={() => setState(state === "ouvert" ? "fermé" : "ouvert")}>
+        <button type="button" className="cf-button" aria-expanded={state === "ouvert"} onClick={() => setState(state === "ouvert" ? "fermé" : "ouvert")}>
           {state === "ouvert" ? "Annuler" : "Changer mon mot de passe"}
         </button>
-        <button type="button" className="glass-button" onClick={logout}>
+        <button type="button" className="cf-button" onClick={logout}>
           Se déconnecter
         </button>
       </div>

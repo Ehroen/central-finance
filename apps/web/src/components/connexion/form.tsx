@@ -31,7 +31,7 @@ export function FormError({ message }: { message: string | null }) {
 
 export function SubmitButton({ pending, children }: { pending: boolean; children: React.ReactNode }) {
   return (
-    <button type="submit" disabled={pending} className="glass-pill self-start px-7 py-3 font-semibold disabled:opacity-50">
+    <button type="submit" disabled={pending} className="cf-primary self-start px-7 py-3 font-semibold disabled:opacity-50">
       {pending ? "Un instant…" : children}
     </button>
   );

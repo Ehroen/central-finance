@@ -47,13 +47,13 @@ export function Connexion() {
 
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-6 px-5 py-10">
-      <p className="on-aurora text-center text-lg font-semibold tracking-tight">Central Finance</p>
-      <div className="glass-panel flex flex-col gap-5 p-6 sm:p-8">
+      <p className="text-center font-serif text-[26px]">Central Finance</p>
+      <div className="cf-card flex flex-col gap-5 p-6 sm:p-8">
         {step.name === "chargement" ? <p role="status">Un instant…</p> : null}
         {step.name === "erreur" ? (
           <>
             <Title text="L'application ne répond pas">{step.message}</Title>
-            <button type="button" className="glass-pill self-start px-7 py-3 font-semibold" onClick={next}>
+            <button type="button" className="cf-primary self-start px-7 py-3 font-semibold" onClick={next}>
               Réessayer
             </button>
           </>
@@ -82,7 +82,7 @@ export function Connexion() {
 function Title({ text, children }: { text: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <h1 className="text-2xl font-bold tracking-tight">{text}</h1>
+      <h1 className="font-serif text-[26px] leading-tight">{text}</h1>
       <p className="text-[15px] text-muted">{children}</p>
     </div>
   );
@@ -104,7 +104,7 @@ function LoginForm({ onDone }: { onDone: (password: string) => Promise<void> }) 
         <FormError message={error} />
         <SubmitButton pending={pending}>Se connecter</SubmitButton>
       </form>
-      <p className="text-[13px] text-white/65">Mot de passe oublié, ou pas encore de compte ? Demande à l&apos;administrateur du foyer : il peut t&apos;en donner un nouveau depuis la page Foyer.</p>
+      <p className="text-[13px] text-muted">Mot de passe oublié, ou pas encore de compte ? Demande à l&apos;administrateur du foyer : il peut t&apos;en donner un nouveau depuis la page Foyer.</p>
     </>
   );
 }
@@ -161,7 +161,7 @@ function HouseholdChoice({ memberId, onDone }: { memberId: string; onDone: () =>
     setPending(false);
   };
   const option = (title: string, detail: string, make: () => Action) => (
-    <button type="button" disabled={pending} onClick={() => choose(make)} className="glass-tile flex cursor-pointer flex-col gap-1 border border-white/15 p-4 text-left transition-colors hover:border-[#c084fc] disabled:opacity-50">
+    <button type="button" disabled={pending} onClick={() => choose(make)} className="cf-tile flex cursor-pointer flex-col gap-1 p-4 text-left transition-colors hover:border-navy disabled:opacity-50">
       <span className="font-semibold">{title}</span>
       <span className="text-[13px] text-muted">{detail}</span>
     </button>

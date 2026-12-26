@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import path from "node:path";
 
 export const PAGES = [
-  { path: "/", title: /€/ },
+  { path: "/", title: /^Bonjour / },
   { path: "/budget", title: "Budget" },
   { path: "/comptes", title: "Comptes" },
   { path: "/immobilier", title: "Immobilier" },
@@ -31,6 +31,9 @@ export async function open(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
+
+/** La carte « Patrimoine net » de l'accueil. */
+export const netWorth = (page: Page) => page.getByRole("region", { name: /^Patrimoine net/ });
 
 /** Note les erreurs de la page : exceptions, console, réponses en erreur. */
 export function collectErrors(page: Page): string[] {

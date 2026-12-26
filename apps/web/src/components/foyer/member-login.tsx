@@ -21,14 +21,14 @@ export function MemberLogin({ member }: { member: Member }) {
   });
 
   return (
-    <div className="flex flex-col gap-3 border-t border-white/10 pt-4">
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 break-words text-[13px] text-muted">
           {login ? `Se connecte avec ${login.email}${login.mustChangePassword ? " (n'a pas encore choisi son mot de passe)" : ""}` : "Pas de compte de connexion : c'est toi qui saisis ses comptes."}
         </p>
         <button
           type="button"
-          className="glass-button !py-1.5 text-[13px]"
+          className="cf-button !py-1.5 text-[13px]"
           aria-expanded={open}
           onClick={() => {
             setEmail(login?.email ?? "");
@@ -47,7 +47,7 @@ export function MemberLogin({ member }: { member: Member }) {
         </form>
       ) : null}
       {given ? (
-        <div role="status" className="glass-tile flex flex-col gap-1.5 p-4">
+        <div role="status" className="cf-tile flex flex-col gap-1.5 p-4">
           <span className="text-[13px] text-muted">Mot de passe provisoire</span>
           <span className="select-all font-mono text-lg font-semibold tracking-wide">{given.password}</span>
           <span className="text-[13px] text-muted">Dis-le-lui de vive voix, avec son e-mail ({given.email}). Il ne sera plus affiché, et devra être changé à la première connexion.</span>

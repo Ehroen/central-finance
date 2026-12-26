@@ -23,7 +23,7 @@ Hors V1 (V2) : mise en ligne (Vercel, PostgreSQL / Supabase), envoi d'e-mails, a
 - **Par composant** : un service possède ses tables et n'est lu que par son API. Jamais de lecture de la base d'un autre service. Les migrations existantes ne se modifient pas, on en ajoute.
 - **Reprise des données** : quand un domaine quitte `noyau` pour un nouveau service, le nouveau service reprend les données au premier lancement par une route interne de `noyau` (même mécanisme que `patrimoine` avec `/internal/legacy-accounts`). Aucune donnée saisie ne doit être perdue.
 - **Droits** : vérifiés dans chaque service avec l'identité transmise par la passerelle (`req.caller`). Un test par règle de droit.
-- **Interface** : style G · Aurore, textes en français simple, rien qui déborde à 390 px.
+- **Interface** : style Marine, textes en français simple, rien qui déborde à 390 px.
 - **Fin de phase** : `npm run check` passe (créé en phase 0), les critères « Terminé quand » sont tous vrais, le README est à jour.
 
 ## Vue d'ensemble
