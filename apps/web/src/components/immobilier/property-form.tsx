@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { PropertyInput } from "@cf/domain/actions";
 import { estimate, CONDITION_LABELS, type CommunePrice } from "@cf/domain/estimation";
 import { formatEuro } from "@cf/domain/format";
 import { balanceAt } from "@cf/domain/portfolio";
@@ -29,9 +30,12 @@ type Values = {
   value: number | "";
 };
 
-/** Ajout ou modification d'un bien, avec l'estimation calculée en direct. */
+/**
+ * Ajout ou modification d'un bien. L'estimation affichée pendant la saisie est un aperçu :
+ * celle que l'on garde est calculée par le service immobilier à l'enregistrement.
+ */
 export function PropertyForm({ account, month, onDone }: { account?: Account; month: string; onDone: () => void }) {
-  const { data, me, isAdmin, addAccount, updateAccount, saveStatements, fetchApi } = useStore();
+  const { data, me, isAdmin, addAccount, updateAccount, saveStatements, saveProperty, estimateProperty, fetchApi } = useStore();
   const p = account?.property;
   const [v, setV] = useState<Values>({
     name: account?.name ?? "",
@@ -56,7 +60,7 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
   useEffect(() => {
     if (!code) return;
     const controller = new AbortController();
-    fetchApi(`noyau/communes?q=${encodeURIComponent(code)}`, { signal: controller.signal })
+    fetchApi(`immobilier/communes?q=${encodeURIComponent(code)}`, { signal: controller.signal })
       .then((r) => r.json() as Promise<{ communes: CommunePrice[] }>)
       .then(({ communes }) => {
         const found = communes.find((c) => c.code === code);
@@ -82,7 +86,7 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
     const surface = Number(v.surface);
     if (!v.name.trim() || !surface) return;
     const retained = v.value === "" ? (est?.mid ?? 0) : Number(v.value);
-    const property: PropertyDetails = {
+    const property: PropertyInput = {
       kind: v.kind,
       communeCode: v.place.commune?.code,
       communeName: v.place.name.trim(),
@@ -96,15 +100,16 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
       purchasePrice: v.purchasePrice === "" ? undefined : Number(v.purchasePrice),
       purchaseYear: v.purchaseYear === "" ? undefined : Number(v.purchaseYear),
       loanAccountId: v.loanAccountId || undefined,
-      estimate: est
-        ? { pricePerM2: est.pricePerM2, low: est.low, mid: est.mid, high: est.high, year: est.year, source: sourceLabel(est.basis), date: month }
-        : p?.estimate,
     };
-    const base = { name: v.name.trim(), institution: "Bien immobilier", category: "immobilier" as const, owners: v.owners, property };
+    // Le compte (nom, titulaires, valeur) chez patrimoine, puis les détails chez immobilier.
+    const base = { name: v.name.trim(), institution: "Bien immobilier", category: "immobilier" as const, owners: v.owners };
     if (account) {
       updateAccount(account.id, base);
       if (retained !== balanceAt(account, month)) saveStatements(month, [{ accountId: account.id, balance: retained }]);
-    } else addAccount(base, retained, month);
+    }
+    const accountId = account?.id ?? addAccount(base, retained, month);
+    saveProperty(accountId, property);
+    if (est) void estimateProperty(accountId);
     onDone();
   };
 
@@ -226,8 +231,4 @@ export function PropertyForm({ account, month, onDone }: { account?: Account; mo
       </aside>
     </form>
   );
-}
-
-export function sourceLabel(basis: "commune" | "departement" | "manuel") {
-  return basis === "manuel" ? "Prix au m² saisi" : basis === "commune" ? "Terralyse (DVF), commune" : "Terralyse (DVF), département";
 }

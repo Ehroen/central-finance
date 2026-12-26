@@ -3,15 +3,19 @@
 // et sur le serveur (écriture dans la base), pour garder un seul comportement.
 
 import { SEED_DATA } from "./seed";
-import type { Account, BudgetCategory, Data, Goal, Member, Subscription, Transaction } from "./types";
+import type { Account, BudgetCategory, Data, Goal, Member, PropertyDetails, PropertyEstimate, Subscription, Transaction } from "./types";
 
-export type AccountPatch = Partial<Pick<Account, "name" | "institution" | "category" | "regulated" | "owners" | "property">>;
+export type AccountPatch = Partial<Pick<Account, "name" | "institution" | "category" | "regulated" | "owners">>;
+
+/** Ce que l'on saisit d'un bien. Les estimations, elles, sont calculées par le service immobilier. */
+export type PropertyInput = Omit<PropertyDetails, "estimates">;
 
 export type Action =
   | { type: "saveStatements"; date: string; entries: { accountId: string; balance: number }[] }
-  | { type: "addAccount"; account: Omit<Account, "statements">; openingBalance: number; date: string }
+  | { type: "addAccount"; account: Omit<Account, "statements" | "property">; openingBalance: number; date: string }
   | { type: "updateAccount"; accountId: string; patch: AccountPatch }
   | { type: "deleteAccount"; accountId: string }
+  | { type: "saveProperty"; accountId: string; property: PropertyInput }
   | { type: "updateMember"; memberId: string; patch: Partial<Omit<Member, "id">> }
   | { type: "addMember"; id: string; name: string }
   | { type: "setBudgetAmount"; memberId: string; month: string; category: BudgetCategory; amount: number }
@@ -59,6 +63,8 @@ export function applyAction(d: Data, action: Action): Data {
           .map((a) => (a.property?.loanAccountId === action.accountId ? { ...a, property: { ...a.property, loanAccountId: undefined } } : a)),
         goals: d.goals.map((g) => (g.accountId === action.accountId ? { ...g, accountId: undefined } : g)),
       };
+    case "saveProperty":
+      return { ...d, accounts: d.accounts.map((a) => (a.id === action.accountId ? { ...a, property: { ...action.property, estimates: a.property?.estimates } } : a)) };
     case "updateMember":
       return { ...d, members: d.members.map((m) => (m.id === action.memberId ? { ...m, ...action.patch } : m)) };
     case "addMember":
@@ -111,12 +117,20 @@ export function applyAction(d: Data, action: Action): Data {
   }
 }
 
+/** Les anciennes sauvegardes ne gardaient que la dernière estimation d'un bien. */
+function withHistory(account: Account): Account {
+  if (!account.property || !("estimate" in account.property)) return account;
+  const { estimate, ...property } = account.property as PropertyDetails & { estimate?: PropertyEstimate };
+  return { ...account, property: { ...property, estimates: property.estimates ?? (estimate ? [estimate] : undefined) } };
+}
+
 /** Complète des données d'une version précédente (ancienne sauvegarde du navigateur) avec les nouveautés. */
 export function normalizeData(saved: Partial<Data>): Data {
   const fresh = !saved.transactions;
   return {
     ...SEED_DATA,
     ...saved,
+    accounts: (saved.accounts ?? SEED_DATA.accounts).map(withHistory),
     // Les dépenses de décembre de Matthieu sont passées en détail dans les données de démonstration.
     budgets: (saved.budgets ?? SEED_DATA.budgets).filter((b) => !(fresh && b.memberId === "matthieu" && b.month === "2026-12-01")),
     members: (saved.members ?? SEED_DATA.members).map((m) => ({ ...m, budgetTargets: m.budgetTargets ?? SEED_DATA.members.find((x) => x.id === m.id)?.budgetTargets })),

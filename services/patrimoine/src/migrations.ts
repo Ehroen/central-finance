@@ -73,4 +73,31 @@ CREATE TABLE app_meta (
 );
 `,
   },
+  {
+    // Les biens passent au service immobilier. Cette migration tourne avant qu'il ait pu les
+    // reprendre : leur contenu est donc mis de côté (format PropertyDetails) avant de retirer
+    // les tables. Il n'est plus lu ensuite, et part avec son compte si on supprime celui-ci.
+    version: 2,
+    name: "biens confiés au service immobilier",
+    sql: `
+CREATE TABLE legacy_properties (
+  account_id TEXT PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
+  property   TEXT NOT NULL
+);
+INSERT INTO legacy_properties (account_id, property)
+SELECT p.account_id, json_object(
+  'kind', p.kind, 'communeCode', p.commune_code, 'communeName', p.commune_name, 'commune', json(p.commune_snapshot),
+  'surface', p.surface, 'rooms', p.rooms, 'condition', p.condition,
+  'outdoor', json(iif(p.has_outdoor, 'true', 'false')), 'poorEnergy', json(iif(p.poor_energy, 'true', 'false')),
+  'manualPricePerM2', p.manual_price_m2, 'purchasePrice', p.purchase_price, 'purchaseYear', p.purchase_year, 'loanAccountId', p.loan_account_id,
+  'estimates', json((
+    SELECT json_group_array(json_object('date', e.month, 'pricePerM2', e.price_m2, 'low', e.low, 'mid', e.mid, 'high', e.high, 'year', e.ref_year, 'source', e.source))
+    FROM (SELECT * FROM property_estimates WHERE account_id = p.account_id ORDER BY id) e
+  ))
+)
+FROM properties p ORDER BY p.rowid;
+DROP TABLE property_estimates;
+DROP TABLE properties;
+`,
+  },
 ];

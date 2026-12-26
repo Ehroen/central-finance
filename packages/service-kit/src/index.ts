@@ -45,6 +45,7 @@ export const SERVICES = {
   identite: 4001,
   patrimoine: 4002,
   budget: 4003,
+  immobilier: 4004,
   noyau: 4009,
 } as const;
 

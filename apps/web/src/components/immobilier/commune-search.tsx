@@ -27,7 +27,7 @@ export function CommuneSearch({ value, onChange }: Props) {
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetchApi(`noyau/communes?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+        const res = await fetchApi(`immobilier/communes?q=${encodeURIComponent(q)}`, { signal: controller.signal });
         const body = (await res.json()) as { communes: CommunePrice[]; error?: string };
         setResults(body.communes ?? []);
         setError(body.error ?? null);

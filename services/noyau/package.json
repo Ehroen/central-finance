@@ -2,7 +2,7 @@
   "name": "@cf/noyau",
   "version": "0.2.0",
   "private": true,
-  "description": "Service temporaire : tout ce qui n'est pas encore découpé (prix immobiliers, taux, assistant).",
+  "description": "Service temporaire : tout ce qui n'est pas encore découpé (taux, assistant, reprise de l'ancienne base).",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/main.ts",

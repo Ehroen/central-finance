@@ -1,4 +1,4 @@
-// Tests du noyau sans HTTP : reprise de l'ancienne base, recherche, prix immobiliers.
+// Tests du noyau sans HTTP : reprise de l'ancienne base, recherche.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Database from "better-sqlite3";
@@ -7,7 +7,6 @@ import { MIGRATIONS } from "../src/migrations";
 // La base est ouverte au premier appel : on choisit la mémoire avant de charger le module.
 process.env.CENTRAL_FINANCE_DB = ":memory:";
 const { getMeta, loadLegacyAccounts, loadLegacyBudget, loadLegacyMembers } = await import("../src/db");
-const { parseSynthese } = await import("../src/dvf");
 const { searchKnowledge } = await import("../src/assistant");
 
 test("premier lancement : rien à reprendre", () => {
@@ -53,13 +52,4 @@ test("migrations : une base existante garde tout", () => {
 test("fiches d'aide : recherche sans accents, mots courants ignorés", () => {
   assert.ok(searchKnowledge("qu'est-ce que l'épargne de précaution ?").length > 0);
   assert.deepEqual(searchKnowledge("comment je fais pour"), []);
-});
-
-test("prix par commune : lecture du fichier CSV", () => {
-  const csv = '﻿code_insee,commune,departement,annee_derniere,prix_m2_median_derniere_annee,ventes_derniere_annee,evolution_2021_pct,prix_m2_median_departement\r\n69034,"Caluire, et Cuire",69,2025,4100,250,-3.5,3600\r\n01002,Petit village,01,2025,,2,,2100\r\n';
-  assert.deepEqual(parseSynthese(csv), [
-    { code: "69034", name: "Caluire, et Cuire", departement: "69", pricePerM2: 4100, year: 2025, sales: 250, evolution2021: -3.5, departementPricePerM2: 3600 },
-    { code: "01002", name: "Petit village", departement: "01", pricePerM2: null, year: 2025, sales: 2, evolution2021: null, departementPricePerM2: 2100 },
-  ]);
-  assert.throws(() => parseSynthese("a,b\n1,2"), /Colonnes inattendues/);
 });

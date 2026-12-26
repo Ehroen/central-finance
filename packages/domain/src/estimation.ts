@@ -1,7 +1,8 @@
 // Estimation d'un bien immobilier à partir du prix médian au m² de sa commune.
-// Fonctions pures, utilisées côté navigateur et testables seules.
+// La même fonction sert dans le formulaire (aperçu pendant la saisie) et dans le service
+// immobilier (estimation enregistrée).
 
-import type { PropertyDetails } from "./types";
+import type { PropertyDetails, PropertyEstimate } from "./types";
 
 /** Données de prix d'une commune (source : Terralyse, d'après DVF). */
 export type CommunePrice = {
@@ -78,6 +79,17 @@ export function estimate(
     basis,
     year: commune?.year ?? source.year ?? new Date().getUTCFullYear(),
   };
+}
+
+const SOURCES: Record<Estimate["basis"], string> = {
+  manuel: "Prix au m² saisi",
+  commune: "Terralyse (DVF), commune",
+  departement: "Terralyse (DVF), département",
+};
+
+/** L'estimation telle qu'on la garde dans l'historique. */
+export function toHistory(e: Estimate, date: string): PropertyEstimate {
+  return { date, pricePerM2: e.pricePerM2, low: e.low, mid: e.mid, high: e.high, year: e.year, source: SOURCES[e.basis] };
 }
 
 function roundTo(v: number, step: number) {

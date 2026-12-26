@@ -51,6 +51,19 @@ export type Statement = { date: string; balance: number };
 
 export type PropertyCondition = "a-renover" | "correct" | "renove";
 
+/** Une estimation calculée par le service immobilier. */
+export type PropertyEstimate = {
+  /** Mois du calcul (le 1er du mois). */
+  date: string;
+  pricePerM2: number;
+  low: number;
+  mid: number;
+  high: number;
+  /** Année des ventes qui servent de référence. */
+  year: number;
+  source: string;
+};
+
 export type PropertyDetails = {
   kind: "appartement" | "maison";
   communeCode?: string;
@@ -68,9 +81,12 @@ export type PropertyDetails = {
   purchaseYear?: number;
   /** Crédit qui finance ce bien, pour afficher la part réellement possédée. */
   loanAccountId?: string;
-  /** Dernière estimation calculée. */
-  estimate?: { pricePerM2: number; low: number; mid: number; high: number; year: number; source: string; date: string };
+  /** Historique des estimations : une par mois, la plus récente en dernier. */
+  estimates?: PropertyEstimate[];
 };
+
+/** Un bien tel que le garde le service immobilier : accountId est son compte chez patrimoine. */
+export type Property = PropertyDetails & { accountId: string };
 
 export type Account = {
   id: string;
@@ -80,6 +96,7 @@ export type Account = {
   regulated?: RegulatedKind;
   owners: Owner[];
   statements: Statement[];
+  /** Ajouté à la lecture : vient du service immobilier. */
   property?: PropertyDetails;
 };
 
@@ -197,6 +214,12 @@ export type BudgetTargets = Record<string, NonNullable<Member["budgetTargets"]>>
 
 /** La part du service budget : tout sauf les comptes et les membres, avec les plafonds de chacun. */
 export type BudgetData = Omit<Data, "accounts" | "members"> & { targets: BudgetTargets };
+
+/** Remet chaque bien (service immobilier) sur son compte (service patrimoine). */
+export function withProperties(accounts: Account[], properties: Property[]): Account[] {
+  const details = new Map(properties.map(({ accountId, ...property }) => [accountId, property]));
+  return accounts.map((a) => (details.has(a.id) ? { ...a, property: details.get(a.id) } : a));
+}
 
 export function monthlyCost(s: Subscription): number {
   return s.frequency === "mensuel" ? s.amount : s.amount / 12;

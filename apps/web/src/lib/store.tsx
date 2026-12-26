@@ -3,13 +3,13 @@
 // Données de Central Finance, côté navigateur.
 // Le site ne parle qu'à la passerelle (/api/<service>/…). Chaque service renvoie sa
 // part des données, limitée à ce que la personne connectée a le droit de voir :
-// identite les membres, patrimoine les comptes, budget le reste. Chaque modification
+// identite les membres, patrimoine les comptes, immobilier les biens, budget le reste. Chaque modification
 // est appliquée tout de suite à l'écran puis envoyée au(x) service(s) concerné(s).
 // Seules les préférences d'affichage restent dans le navigateur.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { EMPTY_DATA, applyAction, newId, type Action } from "@cf/domain/actions";
-import type { Account, BudgetCategory, BudgetData, Data, Goal, Member, Subscription, Transaction } from "@cf/domain/types";
+import { EMPTY_DATA, applyAction, newId, type AccountPatch, type Action, type PropertyInput } from "@cf/domain/actions";
+import { withProperties, type Account, type BudgetCategory, type BudgetData, type Data, type Goal, type Member, type Property, type Subscription, type Transaction } from "@cf/domain/types";
 import type { Scope } from "@cf/domain/portfolio";
 import { LOGIN_PAGE, api, apiFetch, goTo, postAction, type MyLogin } from "./api";
 
@@ -44,9 +44,16 @@ type Store = {
   scope: Scope;
   setScope: (scope: Scope) => void;
   saveStatements: (date: string, entries: { accountId: string; balance: number }[]) => void;
-  addAccount: (account: Omit<Account, "id" | "statements">, openingBalance: number, date: string) => void;
-  updateAccount: (accountId: string, patch: Partial<Pick<Account, "name" | "institution" | "category" | "regulated" | "owners" | "property">>) => void;
+  /** Renvoie l'identifiant du nouveau compte. */
+  addAccount: (account: Omit<Account, "id" | "statements" | "property">, openingBalance: number, date: string) => string;
+  updateAccount: (accountId: string, patch: AccountPatch) => void;
   deleteAccount: (accountId: string) => void;
+  /** Détails d'un bien immobilier ; accountId est son compte. */
+  saveProperty: (accountId: string, property: PropertyInput) => void;
+  /** Estime un bien avec les prix du moment et l'ajoute à son historique. Se termine quand c'est affiché. */
+  estimateProperty: (accountId: string) => Promise<void>;
+  /** La même chose pour tous les biens (admin). */
+  estimateAll: () => Promise<void>;
   updateMember: (memberId: string, patch: Partial<Omit<Member, "id">>) => void;
   addMember: (name: string) => void;
   setBudgetAmount: (memberId: string, month: string, category: BudgetCategory, amount: number) => void;
@@ -61,7 +68,7 @@ type Store = {
   deleteGoal: (id: string) => void;
   /** Remplace toutes les données : démonstration, ou foyer vide (il ne reste que soi). */
   restart: (from: "demo" | "vide") => void;
-  /** Appel à un service via la passerelle (chemin sans /api/, ex. « noyau/communes?q=lyon »). */
+  /** Appel à un service via la passerelle (chemin sans /api/, ex. « immobilier/communes?q=lyon »). */
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
   prefs: Prefs;
   setPrefs: (patch: Partial<Prefs>) => void;
@@ -79,15 +86,16 @@ async function fetchAll(): Promise<Loaded> {
   const login = await api<MyLogin>("identite/me");
   // Mot de passe provisoire à changer, ou foyer à choisir : la suite se passe là-bas.
   if (login.mustChangePassword || login.household === "a-choisir") return goTo(LOGIN_PAGE);
-  const [identite, { targets, ...budget }, patrimoine] = await Promise.all([
+  const [identite, { targets, ...budget }, patrimoine, immobilier] = await Promise.all([
     api<{ members: Member[]; logins: Login[] }>("identite/members"),
     api<BudgetData>("budget/snapshot"),
     api<{ accounts: Account[] }>("patrimoine/snapshot"),
+    api<{ properties: Property[] }>("immobilier/snapshot"),
   ]);
   return {
     meId: login.memberId,
     logins: identite.logins,
-    data: { ...budget, accounts: patrimoine.accounts, members: identite.members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) },
+    data: { ...budget, accounts: withProperties(patrimoine.accounts, immobilier.properties), members: identite.members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) },
   };
 }
 
@@ -113,21 +121,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const dispatch = useCallback(
-    (action: Action) => {
-      setLoaded((l) => ({ ...l, data: applyAction(l.data, action) }));
+  const enqueue = useCallback(
+    (send: () => Promise<void>, failure: string) => {
       queue.current = queue.current.then(async () => {
         try {
-          await postAction(action);
+          await send();
           setDbError(null);
         } catch (err) {
           // Refusé ou injoignable : on réaffiche ce qui est vraiment enregistré.
           await reload();
-          setDbError(`La dernière modification n'a pas été enregistrée (${messageOf(err)}).`);
+          setDbError(`${failure} (${messageOf(err)}).`);
         }
       });
+      return queue.current;
     },
     [reload],
+  );
+
+  const dispatch = useCallback(
+    (action: Action) => {
+      setLoaded((l) => ({ ...l, data: applyAction(l.data, action) }));
+      void enqueue(() => postAction(action), "La dernière modification n'a pas été enregistrée");
+    },
+    [enqueue],
+  );
+
+  /** Le calcul se fait dans le service immobilier : on affiche les biens qu'il renvoie. */
+  const estimate = useCallback(
+    (path: string, body: object) =>
+      enqueue(async () => {
+        const { property, properties = [] } = await api<{ property?: Property; properties?: Property[] }>(`immobilier/${path}`, body);
+        setLoaded((l) => ({ ...l, data: { ...l.data, accounts: withProperties(l.data.accounts, property ? [property] : properties) } }));
+      }, "L'estimation n'a pas pu se faire"),
+    [enqueue],
   );
 
   // Premier affichage : préférences du navigateur, puis données des services.
@@ -163,9 +189,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (isAdmin) setAdminScope(next);
       },
       saveStatements: (date, entries) => dispatch({ type: "saveStatements", date, entries }),
-      addAccount: (account, openingBalance, date) => dispatch({ type: "addAccount", account: { ...account, id: newId("compte") }, openingBalance, date }),
+      addAccount: (account, openingBalance, date) => {
+        const id = newId("compte");
+        dispatch({ type: "addAccount", account: { ...account, id }, openingBalance, date });
+        return id;
+      },
       updateAccount: (accountId, patch) => dispatch({ type: "updateAccount", accountId, patch }),
       deleteAccount: (accountId) => dispatch({ type: "deleteAccount", accountId }),
+      saveProperty: (accountId, property) => dispatch({ type: "saveProperty", accountId, property }),
+      estimateProperty: (accountId) => estimate("estimate", { accountId }),
+      estimateAll: () => estimate("estimate-all", {}),
       updateMember: (memberId, patch) => dispatch({ type: "updateMember", memberId, patch }),
       addMember: (name) => dispatch({ type: "addMember", id: newId("membre"), name }),
       setBudgetAmount: (memberId, month, category, amount) => dispatch({ type: "setBudgetAmount", memberId, month, category, amount }),
@@ -198,7 +231,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(PREFS_KEY, JSON.stringify(next));
       },
     };
-  }, [data, dbStatus, dbError, meId, logins, adminScope, dispatch, reload, prefs]);
+  }, [data, dbStatus, dbError, meId, logins, adminScope, dispatch, estimate, reload, prefs]);
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }

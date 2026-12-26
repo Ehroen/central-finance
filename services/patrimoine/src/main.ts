@@ -1,4 +1,4 @@
-// Service patrimoine : comptes, titulaires et parts, relevés mensuels, biens.
+// Service patrimoine : comptes, titulaires et parts, relevés mensuels.
 //   GET  /snapshot  comptes visibles par l'appelant
 //   POST /actions   { action } : modification (saisie des soldes, ajout, suppression…)
 
@@ -12,7 +12,10 @@ const patrimoine = new Patrimoine(
   openDb(),
   () => callService<{ accounts: Account[]; demo: boolean }>("noyau", "/internal/legacy-accounts"),
   async (accountId) => {
-    await callService("budget", "/internal/account-deleted", { method: "POST", body: { accountId } });
+    // Budget détache les objectifs, immobilier oublie le bien. On vérifie d'abord que les deux répondent.
+    const linked = ["budget", "immobilier"] as const;
+    await Promise.all(linked.map((service) => callService(service, "/health")));
+    for (const service of linked) await callService(service, "/internal/account-deleted", { method: "POST", body: { accountId } });
   },
 );
 
@@ -29,6 +32,10 @@ await startService({
     app.get("/internal/accounts", async (req) => {
       requireService(req.caller);
       return patrimoine.snapshot(req.caller);
+    });
+    app.get("/internal/legacy-properties", async (req) => {
+      requireService(req.caller);
+      return patrimoine.legacyProperties();
     });
   },
 });

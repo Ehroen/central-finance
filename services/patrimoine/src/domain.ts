@@ -2,7 +2,7 @@
 // qui peut modifier quoi. Le calcul lui-même vient de applyAction (@cf/domain),
 // la même fonction que celle du site, pour garder un seul comportement.
 
-import { applyAction, type Action } from "@cf/domain/actions";
+import { applyAction, type AccountPatch, type Action } from "@cf/domain/actions";
 import type { Account, Data } from "@cf/domain/types";
 import { HttpError, isPrivileged, requireAdmin, type Caller } from "@cf/service-kit";
 
@@ -17,6 +17,8 @@ export function visibleAccounts(accounts: Account[], caller: Caller): Account[] 
 
 /** Refuse ce qu'un membre n'a pas le droit de faire. */
 export function assertCanWrite(accounts: Account[], caller: Caller, action: Action) {
+  // Un identifiant déjà pris écraserait le compte de quelqu'un.
+  if (action.type === "addAccount" && accounts.some((a) => a.id === action.account.id)) throw new HttpError(409, "Ce compte existe déjà.");
   if (isPrivileged(caller)) return;
   const mine = (id: string) => {
     const a = accounts.find((x) => x.id === id);
@@ -43,8 +45,17 @@ export function assertCanWrite(accounts: Account[], caller: Caller, action: Acti
 
 const shell = (accounts: Account[]): Data => ({ members: [], accounts, budgets: [], subscriptions: [], transactions: [], goals: [] });
 
+/** Ce qui se modifie dans un compte. Le reste (son identifiant, surtout) est ignoré. */
+const PATCHABLE: (keyof AccountPatch)[] = ["name", "institution", "category", "regulated", "owners"];
+
+function onlyPatchable(action: Action): Action {
+  if (action.type !== "updateAccount") return action;
+  return { ...action, patch: Object.fromEntries(PATCHABLE.filter((k) => k in action.patch).map((k) => [k, action.patch[k]])) };
+}
+
 /** Les comptes après l'action. */
 export function applyToAccounts(accounts: Account[], action: Action): Account[] {
   if (!PATRIMOINE_ACTIONS.has(action.type)) throw new HttpError(400, `Action non gérée par le service patrimoine : ${action.type}.`);
-  return applyAction(shell(accounts), action).accounts;
+  // Les biens (données de démonstration, sauvegarde) sont l'affaire du service immobilier.
+  return applyAction(shell(accounts), onlyPatchable(action)).accounts.map(({ property: _property, ...account }) => account); // eslint-disable-line @typescript-eslint/no-unused-vars
 }

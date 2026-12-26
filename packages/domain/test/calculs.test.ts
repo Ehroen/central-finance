@@ -3,11 +3,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cashflow, goalProgress, incomeFor, split, wheel } from "../src/budget";
-import { estimate } from "../src/estimation";
+import { estimate, toHistory } from "../src/estimation";
 import { insights } from "../src/insights";
 import { balanceAt, byCategory, latestMonth, memberLines, nextMonth, previousMonth, totals } from "../src/portfolio";
 import { SEED_DATA as data } from "../src/seed";
-import type { Data } from "../src/types";
+import { withProperties, type Data } from "../src/types";
 
 const DEC = "2026-12-01";
 const EMPTY: Data = { members: [], accounts: [], budgets: [], subscriptions: [], transactions: [], goals: [] };
@@ -114,4 +114,13 @@ test("estimate : prix de la commune, du département, ou saisi à la main", () =
   assert.equal(estimate(flat, { commune, manualPricePerM2: 5000 })!.mid, 250_000);
   assert.equal(estimate({ ...flat, surface: 0 }, { commune }), null);
   assert.equal(estimate(flat, {}), null);
+});
+
+test("estimation gardée dans l'historique, biens remis sur leurs comptes", () => {
+  const flat = { kind: "appartement" as const, communeName: "Lyon", surface: 50, condition: "correct" as const, outdoor: false, poorEnergy: false };
+  const kept = toHistory(estimate(flat, { manualPricePerM2: 5000, year: 2026 })!, DEC);
+  assert.deepEqual(kept, { date: DEC, pricePerM2: 5000, low: 238_000, mid: 250_000, high: 263_000, year: 2026, source: "Prix au m² saisi" });
+  const accounts = withProperties(data.accounts, [{ accountId: "locatif", ...flat, estimates: [kept] }, { accountId: "inconnu", ...flat }]);
+  assert.deepEqual(accounts.find((a) => a.id === "locatif")!.property, { ...flat, estimates: [kept] });
+  assert.equal(accounts.length, data.accounts.length);
 });

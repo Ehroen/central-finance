@@ -3,7 +3,7 @@
 import type { Action } from "@cf/domain/actions";
 import type { Account } from "@cf/domain/types";
 import { HttpError, type Caller } from "@cf/service-kit";
-import { clearAccounts, countAccounts, getMeta, loadAccounts, setMeta, writeAccounts, type Db } from "./db";
+import { clearAccounts, countAccounts, getMeta, loadAccounts, loadLegacyProperties, setMeta, writeAccounts, writeLegacyProperties, type Db } from "./db";
 import { applyToAccounts, assertCanWrite, visibleAccounts } from "./domain";
 
 /** Comptes de l'ancienne base unique, à reprendre au premier lancement (null si aucun). */
@@ -18,7 +18,7 @@ export class Patrimoine {
   constructor(
     private readonly conn: Db,
     private readonly legacy: LegacySource,
-    private readonly detachAccount: AccountLinks,
+    private readonly forgetAccount: AccountLinks,
   ) {}
 
   /** Au premier lancement : reprend les comptes de l'ancienne base s'il y en a, sinon démarre vide. */
@@ -29,6 +29,7 @@ export class Patrimoine {
       this.conn.transaction(() => {
         if (old?.accounts.length) {
           writeAccounts(this.conn, [], old.accounts);
+          writeLegacyProperties(this.conn, old.accounts);
           setMeta(this.conn, "demo", old.demo ? "1" : "0");
         }
         setMeta(this.conn, "initialized", "1");
@@ -43,6 +44,14 @@ export class Patrimoine {
   async snapshot(caller: Caller) {
     await this.init();
     return { accounts: visibleAccounts(loadAccounts(this.conn), caller), demo: getMeta(this.conn, "demo") === "1" };
+  }
+
+  /** Pour la reprise par le service immobilier. */
+  async legacyProperties() {
+    await this.init();
+    const ids = new Set(loadAccounts(this.conn).map((a) => a.id));
+    // Un crédit supprimé, ou jamais repris, n'est plus relié au bien.
+    return { properties: loadLegacyProperties(this.conn).map((p) => ({ ...p, loanAccountId: ids.has(p.loanAccountId ?? "") ? p.loanAccountId : undefined })) };
   }
 
   async run(caller: Caller, action: Action) {
@@ -69,9 +78,9 @@ export class Patrimoine {
     assertCanWrite(accounts, caller, action);
     if (!accounts.some((a) => a.id === action.accountId)) return;
     try {
-      await this.detachAccount(action.accountId);
+      await this.forgetAccount(action.accountId);
     } catch (err) {
-      throw new HttpError(503, `Le compte n'a pas été supprimé : ses objectifs n'ont pas pu être détachés (${err instanceof Error ? err.message : err}).`);
+      throw new HttpError(503, `Le compte n'a pas été supprimé : il est encore relié à d'autres données (${err instanceof Error ? err.message : err}).`);
     }
   }
 }

@@ -11,6 +11,7 @@ import { Delta } from "@/components/ui/delta";
 import { PageHeader } from "@/components/ui/page-header";
 import { ScopePicker } from "@/components/ui/scope-picker";
 import { EstimateRange } from "./estimate-range";
+import { EstimateHistory } from "./estimate-history";
 import { PropertyForm } from "./property-form";
 import { PatrimoineNav } from "@/components/ui/patrimoine-nav";
 
@@ -28,8 +29,9 @@ function lineOf(data: Data, account: Account, scope: Scope, month: string): Line
 }
 
 export function Immobilier() {
-  const { data, scope } = useStore();
+  const { data, scope, isAdmin, estimateAll } = useStore();
   const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
   const month = latestMonth(data);
   const lines = useMemo(
     () => accountsFor(data, scope).filter((a) => a.category === "immobilier").map((a) => lineOf(data, a, scope, month)),
@@ -46,6 +48,20 @@ export function Immobilier() {
       <PatrimoineNav />
       <PageHeader title="Immobilier" subtitle={`${lines.length} ${lines.length > 1 ? "biens" : "bien"} · valeurs au ${formatMonthLong(month)}`}>
         <ScopePicker />
+        {isAdmin && scope === null && lines.length > 1 ? (
+          <button
+            type="button"
+            className="cf-button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await estimateAll();
+              setBusy(false);
+            }}
+          >
+            {busy ? "Estimation en cours…" : "Réestimer tous les biens"}
+          </button>
+        ) : null}
         <button type="button" className="cf-primary px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>
           Ajouter un bien
         </button>
@@ -94,9 +110,10 @@ function Tile({ label, value, hint, tone }: { label: string; value: React.ReactN
 }
 
 function PropertyCard({ line, month }: { line: Line; month: string }) {
-  const { data, scope, isAdmin, me, deleteAccount } = useStore();
+  const { data, scope, isAdmin, me, deleteAccount, estimateProperty, saveStatements } = useStore();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
   const { account, value, loan, purchase } = line;
   const p = account.property;
   const share = shareOf(account, scope);
@@ -105,8 +122,15 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
   const delta = value - valueAt(account, scope, prev);
   const canEdit = isAdmin || account.owners.some((o) => o.memberId === me.id);
   const owners = account.owners.map((o) => data.members.find((m) => m.id === o.memberId)?.name ?? "?").join(" et ");
-  const est = p?.estimate;
+  const est = p?.estimates?.at(-1);
   const full = balanceAt(account, month);
+
+  const estimateNow = async () => {
+    if (!p) return setEditing(true); // rien à estimer sans la surface et la commune
+    setBusy(true);
+    await estimateProperty(account.id);
+    setBusy(false);
+  };
 
   return (
     <section aria-labelledby={`bien-${account.id}`} className="cf-card flex flex-col gap-5 p-5 sm:p-7">
@@ -176,11 +200,17 @@ function PropertyCard({ line, month }: { line: Line; month: string }) {
               <Stat label="Valeur nette" value={formatEuro(Math.round(value + loan))} hint={value > 0 ? `${Math.round(((value + loan) / value) * 100)} % du bien possédé` : undefined} />
             </dl>
           </div>
+          {p?.estimates && p.estimates.length > 1 ? <EstimateHistory estimates={p.estimates} /> : null}
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="cf-primary px-5 py-2.5 text-sm font-semibold" onClick={() => setEditing(true)}>
-                {est ? "Mettre à jour l'estimation" : "Estimer ce bien"}
+              <button type="button" className="cf-primary px-5 py-2.5 text-sm font-semibold" disabled={busy} onClick={estimateNow}>
+                {busy ? "Estimation en cours…" : est ? "Mettre à jour l'estimation" : "Estimer ce bien"}
               </button>
+              {est && est.mid !== full ? (
+                <button type="button" className="cf-button" onClick={() => saveStatements(month, [{ accountId: account.id, balance: est.mid }])}>
+                  Retenir {formatEuro(est.mid)} comme valeur
+                </button>
+              ) : null}
               <button type="button" className="cf-button" onClick={() => setEditing(true)}>
                 Modifier
               </button>

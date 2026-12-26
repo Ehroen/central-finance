@@ -1,7 +1,7 @@
 // Base SQLite du service noyau (fichier data/central-finance.db, l'ancienne base unique).
 // Le noyau garde ce qui n'est pas encore découpé en services : taux, fiches d'aide et
-// journal de l'assistant. Les comptes (patrimoine), les membres (identite) et le budget
-// (budget) ont leur service : leurs anciennes tables ne sont plus que lues, une fois,
+// journal de l'assistant. Les comptes (patrimoine), les membres (identite), le budget
+// (budget) et les biens (immobilier) ont leur service : leurs anciennes tables ne sont plus que lues, une fois,
 // pour la reprise (loadLegacy…).
 
 import { dataFile } from "@cf/service-kit";
@@ -69,7 +69,6 @@ export function loadLegacyAccounts(conn: Db = db()): Account[] {
   return all("SELECT * FROM accounts ORDER BY created_at, rowid").map((r) => {
     const id = String(r.id);
     const p = properties.find((x) => x.account_id === id);
-    const est = estimates.filter((e) => e.account_id === id).at(-1);
     let property: PropertyDetails | undefined;
     if (p) {
       property = {
@@ -86,9 +85,9 @@ export function loadLegacyAccounts(conn: Db = db()): Account[] {
         purchasePrice: num(p.purchase_price),
         purchaseYear: num(p.purchase_year),
         loanAccountId: (p.loan_account_id as string | null) ?? undefined,
-        estimate: est
-          ? { pricePerM2: Number(est.price_m2), low: Number(est.low), mid: Number(est.mid), high: Number(est.high), year: Number(est.ref_year), source: String(est.source), date: String(est.month) }
-          : undefined,
+        estimates: estimates
+          .filter((e) => e.account_id === id)
+          .map((e) => ({ date: String(e.month), pricePerM2: Number(e.price_m2), low: Number(e.low), mid: Number(e.mid), high: Number(e.high), year: Number(e.ref_year), source: String(e.source) })),
       };
     }
     return {

@@ -1,0 +1,21 @@
+{
+  "name": "@cf/immobilier",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Service immobilier : détails des biens, estimations et leur historique, prix par commune.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cf/domain": "*",
+    "@cf/service-kit": "*",
+    "better-sqlite3": "^13.2.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0"
+  }
+}

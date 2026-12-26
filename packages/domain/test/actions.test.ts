@@ -49,6 +49,15 @@ const CASES: Record<Action["type"], () => void> = {
     assert.equal(account(d, "rp")!.property!.loanAccountId, undefined, "le bien n'est plus relié au crédit supprimé");
     assert.equal(d.goals[0].accountId, undefined, "l'objectif n'est plus relié au compte supprimé");
   },
+  saveProperty: () => {
+    const estimates = [{ date: "2026-11-01", pricePerM2: 4000, low: 1, mid: 2, high: 3, year: 2025, source: "X" }];
+    const before: Data = { ...data, accounts: data.accounts.map((a) => (a.id === "rp" ? { ...a, property: { ...a.property!, estimates } } : a)) };
+    const property = { kind: "maison" as const, communeName: "Caluire-et-Cuire", surface: 130, condition: "renove" as const, outdoor: true, poorEnergy: false };
+    const d = applyAction(before, { type: "saveProperty", accountId: "rp", property });
+    assert.deepEqual(account(d, "rp")!.property, { ...property, estimates }, "les détails sont remplacés, l'historique des estimations reste");
+    assert.deepEqual(account(d, "rp")!.statements, account(data, "rp")!.statements);
+    assert.deepEqual(account(d, "locatif"), account(data, "locatif"));
+  },
   updateMember: () => {
     const d = applyAction(data, { type: "updateMember", memberId: "anne", patch: { monthlyIncome: 3700 } });
     assert.equal(member(d, "anne")!.monthlyIncome, 3700);
@@ -157,4 +166,11 @@ test("normalizeData : une ancienne sauvegarde sans mouvements est complétée", 
   assert.deepEqual(d.budgets.map((b) => b.month), ["2026-11-01"], "décembre est passé en mouvements détaillés : pas compté deux fois");
   assert.equal(d.transactions.length, data.transactions.length);
   assert.equal(d.subscriptions[0].day, 5);
+});
+
+test("normalizeData : la seule estimation d'une ancienne sauvegarde devient le début de l'historique", () => {
+  const estimate = { date: "2026-11-01", pricePerM2: 4000, low: 1, mid: 2, high: 3, year: 2025, source: "X" };
+  const flat = account(data, "locatif")!;
+  const saved = { ...data, accounts: [{ ...flat, property: { ...flat.property!, estimate } }] };
+  assert.deepEqual(normalizeData(saved).accounts[0].property, { ...flat.property!, estimates: [estimate] });
 });

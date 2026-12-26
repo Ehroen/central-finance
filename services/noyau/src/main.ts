@@ -1,5 +1,4 @@
 // Service noyau (temporaire) : ce qui n'est pas encore découpé en services.
-//   GET  /communes?q=         prix au m² des communes (estimation immobilière)
 //   POST /assistant           { messages } : question à l'assistant
 //   GET  /internal/legacy-members   membres de l'ancienne base (reprise par le service identite)
 //   GET  /internal/legacy-accounts  comptes de l'ancienne base (reprise par le service patrimoine)
@@ -8,24 +7,11 @@
 import { HttpError, SERVICES, requireService, startService } from "@cf/service-kit";
 import { AssistantError, askAssistant, type ChatMessage } from "./assistant";
 import { getMeta, loadLegacyAccounts, loadLegacyBudget, loadLegacyMembers } from "./db";
-import { searchCommunes } from "./dvf";
 
 await startService({
   name: "noyau",
   port: SERVICES.noyau,
   routes: (app) => {
-    app.get("/communes", async (req) => {
-      const q = String((req.query as { q?: string }).q ?? "");
-      try {
-        return { communes: await searchCommunes(q) };
-      } catch (err) {
-        throw new HttpError(
-          503,
-          `Les prix par commune ne sont pas disponibles (${err instanceof Error ? err.message : "erreur inconnue"}). Vérifie la connexion internet, ou saisis un prix au m² à la main.`,
-        );
-      }
-    });
-
     app.post("/assistant", async (req) => {
       if (!req.caller.memberId) throw new HttpError(401, "Aucun membre connecté.");
       const messages = ((req.body as { messages?: ChatMessage[] }).messages ?? []).filter(

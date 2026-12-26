@@ -43,6 +43,7 @@ before(async () => {
   process.env.CF_IDENTITE_URL = await fakeService();
   process.env.CF_NOYAU_URL = await fakeService();
   process.env.CF_BUDGET_URL = await fakeService();
+  process.env.CF_IMMOBILIER_URL = await fakeService();
   process.env.CF_PATRIMOINE_URL = "http://127.0.0.1:1"; // service arrêté
   process.env.CF_INTERNAL_TOKEN = "jeton-de-test";
   process.env.CF_LOG_LEVEL = "silent"; // la panne simulée est voulue
@@ -69,7 +70,7 @@ const get = (path: string, headers: Record<string, string> = {}) => fetch(url + 
 const post = (path: string, headers: Record<string, string>, body: string) => fetch(url + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
 
 test("santé : dit quel service ne répond pas", async () => {
-  assert.deepEqual(await (await get("/api/health")).json(), { gateway: true, services: { identite: true, patrimoine: false, budget: true, noyau: true } });
+  assert.deepEqual(await (await get("/api/health")).json(), { gateway: true, services: { identite: true, patrimoine: false, budget: true, immobilier: true, noyau: true } });
 });
 
 test("sans session valable : 401 partout, rien n'est transmis", async () => {

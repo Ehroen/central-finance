@@ -90,7 +90,12 @@ function buildStatements(seed: Seed): Statement[] {
 }
 
 const PROPERTIES: Record<string, PropertyDetails> = {
-  rp: { kind: "maison", communeCode: "69034", communeName: "Caluire-et-Cuire", surface: 125, rooms: 5, condition: "correct", outdoor: true, poorEnergy: false, purchasePrice: 545000, purchaseYear: 2019, loanAccountId: "credit-rp" },
+  rp: { kind: "maison", communeCode: "69034", communeName: "Caluire-et-Cuire", surface: 125, rooms: 5, condition: "correct", outdoor: true, poorEnergy: false, purchasePrice: 545000, purchaseYear: 2019, loanAccountId: "credit-rp",
+    estimates: [
+      { date: "2026-03-01", pricePerM2: 4290, low: 482_000, mid: 536_000, high: 590_000, year: 2024, source: "Exemple de démonstration" },
+      { date: "2026-08-01", pricePerM2: 4210, low: 473_000, mid: 526_000, high: 579_000, year: 2024, source: "Exemple de démonstration" },
+    ],
+  },
   locatif: { kind: "appartement", communeCode: "69387", communeName: "Lyon 7e Arrondissement", surface: 40, rooms: 2, condition: "correct", outdoor: false, poorEnergy: false, purchasePrice: 182000, purchaseYear: 2018, loanAccountId: "credit-locatif" },
 };
 

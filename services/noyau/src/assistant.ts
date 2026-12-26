@@ -10,7 +10,7 @@ import { budgetAmounts, cashflow, goalProgress, goalsOf, incomeFor, split, subsc
 import { insights } from "@cf/domain/insights";
 import { accountsFor, balanceAt, byCategory, latestMonth, memberLines, previousMonth, shareOf, totals, type Scope } from "@cf/domain/portfolio";
 import { REGULATED, RATES_AS_OF } from "@cf/domain/regulated-rates";
-import { BUDGET_CATEGORIES, CATEGORY_LABELS, categoryLabel, monthlyCost, type BudgetData, type Data, type Member } from "@cf/domain/types";
+import { BUDGET_CATEGORIES, CATEGORY_LABELS, categoryLabel, monthlyCost, withProperties, type BudgetData, type Data, type Member, type Property } from "@cf/domain/types";
 import { callService } from "@cf/service-kit";
 import { db } from "./db";
 
@@ -115,6 +115,7 @@ export function buildTools(data: Data, asker: Member, used: Set<string>) {
           note,
           mois_du_dernier_releve: month,
           comptes: accountsFor(data, scope).map((a) => {
+            const estimation = a.property?.estimates?.at(-1);
             const balance = balanceAt(a, month);
             const reg = a.regulated ? REGULATED[a.regulated] : undefined;
             return {
@@ -128,7 +129,7 @@ export function buildTools(data: Data, asker: Member, used: Set<string>) {
               titulaires: a.owners.map((o) => `${data.members.find((m) => m.id === o.memberId)?.name ?? o.memberId} (${pct(o.share)})`),
               livret_reglemente: reg ? { taux: pct(reg.rate), plafond: reg.ceiling, rempli_a: pct(Math.min(1, balance / reg.ceiling)), place_restante: round(Math.max(0, reg.ceiling - balance)) } : undefined,
               bien_immobilier: a.property
-                ? { type: a.property.kind, commune: a.property.communeName, surface_m2: a.property.surface, estimation: a.property.estimate ? { basse: a.property.estimate.low, moyenne: a.property.estimate.mid, haute: a.property.estimate.high, date: a.property.estimate.date } : undefined }
+                ? { type: a.property.kind, commune: a.property.communeName, surface_m2: a.property.surface, estimation: estimation && { basse: estimation.low, moyenne: estimation.mid, haute: estimation.high, date: estimation.date } }
                 : undefined,
             };
           }),
@@ -289,13 +290,14 @@ ${isAdmin ? "" : `- ${asker.name} ne peut pas consulter les comptes des autres m
 
 /** Pose une question à l'assistant au nom d'un membre, avec l'historique de la conversation. */
 export async function askAssistant(memberId: string, messages: ChatMessage[]): Promise<AssistantReply> {
-  // Les comptes viennent du service patrimoine, les membres du service identite, le reste du service budget.
-  const [{ accounts }, { members }, { targets, ...budget }] = await Promise.all([
+  // Chaque service donne sa part : comptes, biens, membres, budget.
+  const [{ accounts }, { properties }, { members }, { targets, ...budget }] = await Promise.all([
     callService<{ accounts: Data["accounts"] }>("patrimoine", "/internal/accounts"),
+    callService<{ properties: Property[] }>("immobilier", "/internal/properties"),
     callService<{ members: Member[] }>("identite", "/internal/members"),
     callService<BudgetData>("budget", "/internal/budget"),
   ]);
-  const data: Data = { ...budget, accounts, members: members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) };
+  const data: Data = { ...budget, accounts: withProperties(accounts, properties), members: members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) };
   const asker = data.members.find((m) => m.id === memberId);
   if (!asker) throw new AssistantError("Membre inconnu.", 400);
   const history = messages.filter((m) => m.content.trim()).slice(-12);
