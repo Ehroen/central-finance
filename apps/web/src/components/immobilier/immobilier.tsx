@@ -48,20 +48,6 @@ export function Immobilier() {
       <PatrimoineNav />
       <PageHeader title="Immobilier" subtitle={`${lines.length} ${lines.length > 1 ? "biens" : "bien"} · valeurs au ${formatMonthLong(month)}`}>
         <ScopePicker />
-        {isAdmin && scope === null && lines.length > 1 ? (
-          <button
-            type="button"
-            className="cf-button"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              await estimateAll();
-              setBusy(false);
-            }}
-          >
-            {busy ? "Estimation en cours…" : "Réestimer tous les biens"}
-          </button>
-        ) : null}
         <button type="button" className="cf-primary px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>
           Ajouter un bien
         </button>
@@ -95,6 +81,21 @@ export function Immobilier() {
       {lines.map((l) => (
         <PropertyCard key={l.account.id} line={l} month={month} />
       ))}
+
+      {isAdmin && scope === null && lines.length > 1 ? (
+        <button
+          type="button"
+          className="cf-button self-start"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await estimateAll();
+            setBusy(false);
+          }}
+        >
+          {busy ? "Estimation en cours…" : "Réestimer tous les biens"}
+        </button>
+      ) : null}
     </main>
   );
 }
