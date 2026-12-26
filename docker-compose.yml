@@ -8,7 +8,7 @@ x-env: &env
   CF_BUDGET_URL: http://budget:4003
   CF_IMMOBILIER_URL: http://immobilier:4004
   CF_CONSEIL_URL: http://conseil:4005
-  CF_NOYAU_URL: http://noyau:4009
+  CF_ASSISTANT_URL: http://assistant:4006
 
 services:
   web:
@@ -19,7 +19,7 @@ services:
   gateway:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: gateway } }
     environment: *env
-    depends_on: [identite, patrimoine, budget, immobilier, conseil, noyau]
+    depends_on: [identite, patrimoine, budget, immobilier, conseil, assistant]
   identite:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: identite } }
     environment: *env
@@ -40,12 +40,12 @@ services:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: conseil } }
     environment: *env
     volumes: ["conseil-data:/data"]
-  noyau:
-    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: noyau } }
+  assistant:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: assistant } }
     environment:
       <<: *env
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-    volumes: ["noyau-data:/data"]
+    volumes: ["assistant-data:/data"]
 
 volumes:
   identite-data:
@@ -53,4 +53,4 @@ volumes:
   budget-data:
   immobilier-data:
   conseil-data:
-  noyau-data:
+  assistant-data:
