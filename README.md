@@ -13,11 +13,11 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, identité 4001, patrimoine 4002, budget 4003, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
+Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, identité 4001, patrimoine 4002, budget 4003, immobilier 4004, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
 
 ## Se connecter
 
-Au premier lancement, le site demande de créer le compte administrateur, puis de choisir entre un foyer vide et une famille de démonstration. Si une base d'une version précédente existe déjà, ses membres, comptes et budgets sont repris.
+Au premier lancement, le site demande de créer le compte administrateur, puis de choisir entre un foyer vide et une famille de démonstration. Si une base d'une version précédente existe déjà, ses membres, comptes, biens et budgets sont repris.
 
 - **Inviter quelqu'un** : page Foyer, « Inviter ». L'appli affiche un mot de passe provisoire, à dire de vive voix ; la personne choisit le sien à sa première connexion.
 - **Un enfant** n'a pas besoin de compte : l'administrateur saisit pour lui.
@@ -34,15 +34,16 @@ Le site Next.js ne contient que les écrans. Tout `/api/…` part vers la passer
 | Site | `apps/web` | Écrans (Next.js) | aucune |
 | Passerelle | `services/gateway` | Point d'entrée, vérification de la session, routage | aucune |
 | Identité | `services/identite` | Membres, comptes de connexion, sessions, invitations | `data/identite.db` |
-| Patrimoine | `services/patrimoine` | Comptes, titulaires, relevés, biens | `data/patrimoine.db` |
+| Patrimoine | `services/patrimoine` | Comptes, titulaires, relevés | `data/patrimoine.db` |
 | Budget | `services/budget` | Dépenses, plafonds, mouvements, abonnements, objectifs d'épargne | `data/budget.db` |
-| Noyau (temporaire) | `services/noyau` | Prix immobiliers par commune, taux, assistant | `data/central-finance.db` |
+| Immobilier | `services/immobilier` | Détails des biens, estimations et leur historique, prix par commune | `data/immobilier.db` |
+| Noyau (temporaire) | `services/noyau` | Taux, assistant | `data/central-finance.db` |
 | Domaine partagé | `packages/domain` | Types, actions, données de démo, calculs | – |
 | Socle des services | `packages/service-kit` | Serveur, santé, jeton interne, appels entre services | – |
 
-Quand on supprime un compte, `patrimoine` prévient lui-même `budget`, qui détache les objectifs liés ; si `budget` ne répond pas, rien n'est supprimé.
+Un bien est un compte de `patrimoine` (nom, titulaires, valeur : son dernier relevé) complété par `immobilier` (surface, commune, crédit, estimations). Quand on supprime un compte, `patrimoine` prévient lui-même `budget`, qui détache les objectifs liés, et `immobilier`, qui oublie le bien ; si l'un des deux ne répond pas, rien n'est supprimé.
 
-Le noyau sera découpé en services `immobilier`, `conseil` et `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
+Le noyau sera découpé en services `conseil` et `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
 
 ## Vérifier avant de pousser
 
@@ -62,7 +63,7 @@ npm run e2e                       # le vrai site dans un navigateur, sur une bas
 | 3. Écrans principaux | Saisie du mois, Comptes, Immobilier, Budget (roue budgétaire, abonnements), Pistes, Foyer | Fait (POC) |
 | 4. Pistes v0 | Règles selon revenu, argent qui dort, budget et abonnements | Fait (POC) |
 | 2a. Base de données | SQLite locale, une base par service | Fait |
-| 2d. Microservices | Passerelle, services identité, patrimoine et budget, noyau temporaire pour le reste | En cours |
+| 2d. Microservices | Passerelle, services identité, patrimoine, budget et immobilier, noyau temporaire pour le reste | En cours |
 | 2b. Assistant | « Poser une question » : agent Claude qui lit la base et les fiches d'aide (RAG) | Fait (POC) |
 | 2c. Accès | Connexion par e-mail et mot de passe, rôles admin / membre, invitations | Fait |
 | 5. Mise en ligne | Vraies données, invitations, sauvegardes | Plus tard (test en local pour l'instant) |
@@ -71,7 +72,7 @@ npm run e2e                       # le vrai site dans un navigateur, sur une bas
 
 ## Base de données
 
-Chaque service a son fichier SQLite dans `data/` (non versionné), créé vide au premier lancement : `identite.db` pour les membres et les connexions, `patrimoine.db` pour les comptes, `budget.db` pour le budget, `central-finance.db` pour le reste. Un nouveau service reprend au premier lancement les données de l'ancienne base unique, s'il y en a (l'ancienne base n'est pas modifiée). Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
+Chaque service a son fichier SQLite dans `data/` (non versionné), créé vide au premier lancement : `identite.db` pour les membres et les connexions, `patrimoine.db` pour les comptes, `budget.db` pour le budget, `immobilier.db` pour les biens, `central-finance.db` pour le reste. Un nouveau service reprend au premier lancement les données de l'ancienne base unique, s'il y en a (l'ancienne base n'est pas modifiée). Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
 
 Si des sommes avaient été saisies dans le navigateur avant la base, l'écran de premier lancement propose de les reprendre (une copie reste dans le navigateur).
 
@@ -83,7 +84,8 @@ Tables (`src/migrations.ts` de chaque service) :
 | `users`, `sessions`, `login_failures` | comptes de connexion, sessions ouvertes, essais ratés |
 | `accounts`, `account_owners` | comptes et leurs titulaires (part de chacun, comptes joints) |
 | `statements` | un solde par compte et par mois (l'historique) |
-| `properties`, `property_estimates` | détails des biens immobiliers et historique des estimations |
+| `properties`, `property_estimates` | détails des biens immobiliers et historique des estimations (une par mois) |
+| `legacy_properties` | biens que `patrimoine` gardait avant le service immobilier (lus une fois) |
 | `budget_entries`, `budget_targets` | dépenses mensuelles par catégorie et plafonds |
 | `transactions` | dépenses et entrées d'argent au détail |
 | `subscriptions` | abonnements et prélèvements récurrents |
@@ -110,4 +112,6 @@ Chaque question est facturée par l'API Claude (quelques centimes). Si Claude Co
 
 ## Estimation immobilière
 
-La page Immobilier estime un bien à partir du prix médian au m² des ventes de sa commune : jeu de données « Prix immobilier par commune, ventes 2014 à 2025 (DVF), millésime 2026 » publié par Terralyse sur data.gouv.fr (Licence Ouverte 2.0). Le fichier est téléchargé au premier usage par le service noyau, puis gardé dans `data/cache/` (il faut donc internet la première fois). Ajustements : à rénover −15 %, refait à neuf +10 %, extérieur +5 %, DPE F ou G −10 %. Sans connexion, on peut saisir un prix au m² à la main.
+La page Immobilier estime un bien à partir du prix médian au m² des ventes de sa commune : jeu de données « Prix immobilier par commune, ventes 2014 à 2025 (DVF), millésime 2026 » publié par Terralyse sur data.gouv.fr (Licence Ouverte 2.0). Le fichier est téléchargé au premier usage par le service `immobilier`, puis gardé dans `data/cache/` (il faut donc internet la première fois). Ajustements : à rénover −15 %, refait à neuf +10 %, extérieur +5 %, DPE F ou G −10 %. Sans connexion, on peut saisir un prix au m² à la main.
+
+Pendant la saisie, le site affiche un aperçu ; l'estimation gardée est calculée par le service à l'enregistrement, une par mois, et l'historique s'affiche sous le bien. Elle ne change pas la valeur du bien dans le patrimoine tant qu'on ne clique pas sur « Retenir … comme valeur ». « Réestimer tous les biens » (administrateur) refait le calcul pour tout le foyer, par exemple après un nouveau millésime (`services/immobilier/src/dvf.ts`).
