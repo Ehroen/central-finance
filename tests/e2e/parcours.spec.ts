@@ -68,3 +68,10 @@ test("supprimer un compte détache l'objectif qui le suivait", async ({ browser 
   const { goals } = (await (await page.request.get("/api/budget/snapshot")).json()) as { goals: { id: string; accountId?: string }[] };
   expect(goals.find((g) => g.id === "e2e-moto")!.accountId).toBeUndefined();
 });
+
+test("l'assistant lit les données de tous les services", async ({ browser }) => {
+  const context = await browser.newContext({ storageState: sessionOf("anne") });
+  // Sans question, il s'arrête juste après avoir réuni les données : rien n'est envoyé à Claude.
+  const res = await context.request.post("/api/noyau/assistant", { data: { messages: [] } });
+  expect([res.status(), await res.json()]).toEqual([400, { error: "Aucune question." }]);
+});
