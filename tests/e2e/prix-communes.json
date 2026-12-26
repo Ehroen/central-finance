@@ -1,0 +1,4 @@
+[
+  {"code": "69034", "name": "Caluire-et-Cuire", "departement": "Rhône", "pricePerM2": 3932, "year": 2025, "sales": 656, "evolution2021": -7, "departementPricePerM2": 3621},
+  {"code": "69387", "name": "Lyon 7e", "departement": "Rhône", "pricePerM2": 4467, "year": 2025, "sales": 1270, "evolution2021": -10.7, "departementPricePerM2": 3621}
+]
