@@ -1,0 +1,15 @@
+{
+  "name": "@cf/gateway",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Passerelle : point d'entrée unique du site, identifie le membre et route vers les services.",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cf/service-kit": "*"
+  }
+}

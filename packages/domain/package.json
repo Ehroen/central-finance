@@ -1,0 +1,13 @@
+{
+  "name": "@cf/domain",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Types, actions, données de démo et calculs partagés par le site et les services.",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

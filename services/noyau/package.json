@@ -1,0 +1,22 @@
+{
+  "name": "@cf/noyau",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Service temporaire : tout ce qui n'est pas encore découpé (membres, budget, immobilier, pistes, assistant).",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@cf/domain": "*",
+    "@cf/service-kit": "*",
+    "better-sqlite3": "^13.2.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0"
+  }
+}

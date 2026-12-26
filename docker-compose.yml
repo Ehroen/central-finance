@@ -1,0 +1,32 @@
+# Lancement en conteneurs (optionnel) : docker compose up --build
+# Un conteneur par composant ; chaque service garde sa base dans son propre volume.
+x-env: &env
+  CF_INTERNAL_TOKEN: ${CF_INTERNAL_TOKEN:-change-moi}
+  CF_GATEWAY_URL: http://gateway:4000
+  CF_PATRIMOINE_URL: http://patrimoine:4002
+  CF_NOYAU_URL: http://noyau:4009
+
+services:
+  web:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: web } }
+    ports: ["3000:3000"]
+    environment: *env
+    depends_on: [gateway]
+  gateway:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: gateway } }
+    environment: *env
+    depends_on: [patrimoine, noyau]
+  patrimoine:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: patrimoine } }
+    environment: *env
+    volumes: ["patrimoine-data:/data"]
+  noyau:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: noyau } }
+    environment:
+      <<: *env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: ["noyau-data:/data"]
+
+volumes:
+  patrimoine-data:
+  noyau-data:

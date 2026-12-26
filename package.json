@@ -1,31 +1,23 @@
 {
   "name": "central-finance",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.22.0",
-    "better-sqlite3": "^13.2.0",
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "recharts": "^3.11.3",
-    "zod": "^4.6.7"
+    "dev": "concurrently -k -n web,gateway,patrimoine,noyau -c magenta,yellow,green,cyan \"npm run dev -w @cf/web\" \"npm run dev -w @cf/gateway\" \"npm run dev -w @cf/patrimoine\" \"npm run dev -w @cf/noyau\"",
+    "build": "npm run build -w @cf/web",
+    "start": "concurrently -k -n web,gateway,patrimoine,noyau -c magenta,yellow,green,cyan \"npm run start -w @cf/web\" \"npm run start -w @cf/gateway\" \"npm run start -w @cf/patrimoine\" \"npm run start -w @cf/noyau\"",
+    "lint": "npm run lint -w @cf/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
+    "concurrently": "^9",
+    "tsx": "^4",
     "typescript": "^5"
   }
 }

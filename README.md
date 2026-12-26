@@ -6,12 +6,31 @@ Direction artistique : **G · Aurore** (fond noir violet, vagues lumineuses, pan
 
 ## Démarrer
 
+Node.js 22 ou plus récent.
+
 ```bash
 npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000.
+Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, patrimoine 4002, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`.
+
+## Architecture : un composant par domaine
+
+Le site Next.js ne contient que les écrans. Tout `/api/…` part vers la passerelle, qui identifie le membre et transmet au service concerné. Chaque service possède sa base et n'est joignable qu'avec le jeton interne (`CF_INTERNAL_TOKEN`, à changer en production). Plan complet : [Architecture backend en microservices](https://claude.ai/artifact/R7apd1ZWCCbAbDUCroxUKo).
+
+| Composant | Dossier | Rôle | Base |
+| --- | --- | --- | --- |
+| Site | `apps/web` | Écrans (Next.js) | aucune |
+| Passerelle | `services/gateway` | Point d'entrée, membre et rôle, routage | aucune |
+| Patrimoine | `services/patrimoine` | Comptes, titulaires, relevés, biens | `data/patrimoine.db` |
+| Noyau (temporaire) | `services/noyau` | Membres, budget, mouvements, abonnements, objectifs, estimation, assistant | `data/central-finance.db` |
+| Domaine partagé | `packages/domain` | Types, actions, données de démo, calculs | – |
+| Socle des services | `packages/service-kit` | Serveur, santé, jeton interne, appels entre services | – |
+
+Le noyau sera découpé en services `identite`, `budget`, `immobilier`, `conseil` et `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
+
+Tests du service patrimoine : `npm test -w @cf/patrimoine`.
 
 ## Où en est le projet
 
@@ -20,7 +39,8 @@ Puis ouvrir http://localhost:3000.
 | 1. Fondations | Next.js + TypeScript + Tailwind, style G en composants, accueil | Fait |
 | 3. Écrans principaux | Saisie du mois, Comptes, Immobilier, Budget (roue budgétaire, abonnements), Pistes, Foyer | Fait (POC) |
 | 4. Pistes v0 | Règles selon revenu, argent qui dort, budget et abonnements | Fait (POC) |
-| 2a. Base de données | SQLite locale (`data/central-finance.db`), mêmes tables que la future base Supabase | Fait |
+| 2a. Base de données | SQLite locale, une base par service | Fait |
+| 2d. Microservices | Passerelle + service patrimoine, noyau temporaire pour le reste | En cours |
 | 2b. Assistant | « Poser une question » : agent Claude qui lit la base et les fiches d'aide (RAG) | Fait (POC) |
 | 2c. Accès | Supabase (Europe), connexion par e-mail, rôles admin / membre | À faire |
 | 5. Mise en ligne | Vraies données, invitations, sauvegardes | Plus tard (test en local pour l'instant) |
@@ -29,11 +49,11 @@ Le sélecteur « Connecté en tant que » simule la connexion : l'admin voit tou
 
 ## Base de données
 
-Les données sont dans un fichier SQLite, `data/central-finance.db`, créé au premier lancement avec les données de démonstration (le dossier `data/` n'est pas versionné). Pour repartir de zéro : arrêter l'appli et supprimer ce fichier. Pour sauvegarder : copier ce fichier. Un autre emplacement se choisit avec la variable `CENTRAL_FINANCE_DB`.
+Chaque service a son fichier SQLite dans `data/` (non versionné), créé au premier lancement avec les données de démonstration : `patrimoine.db` pour les comptes, `central-finance.db` pour le reste. Au premier lancement, le service patrimoine reprend les comptes de l'ancienne base unique. Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
 
 Si des sommes avaient été saisies dans le navigateur avant la base, elles sont importées automatiquement à la première ouverture (une copie reste dans le navigateur).
 
-Tables (`src/lib/server/migrations.ts`) :
+Tables (`services/noyau/src/migrations.ts` et `services/patrimoine/src/migrations.ts`) :
 
 | Table | Contenu |
 | --- | --- |
@@ -50,16 +70,16 @@ Tables (`src/lib/server/migrations.ts`) :
 | `assistant_log` | questions posées à l'assistant et réponses |
 | `app_meta`, `schema_migrations` | réglages internes et version du schéma |
 
-L'appli lit tout via `GET /api/data` et envoie chaque modification à `POST /api/actions` ; la même fonction `applyAction` (`src/lib/actions.ts`) sert à l'écran et dans la base.
+Le site lit `GET /api/<service>/snapshot` et envoie chaque modification à `POST /api/<service>/actions` ; la même fonction `applyAction` (`packages/domain/src/actions.ts`) sert à l'écran et dans les services. Un membre ne reçoit que ses propres données ; seul l'admin voit tout le foyer.
 
 ## Assistant « Poser une question »
 
-Le bouton « Poser une question » (en haut) ouvre une conversation. L'assistant (Claude Opus 5.5, via l'API Claude) répond à partir des comptes du membre connecté : il appelle des outils en lecture seule (patrimoine, comptes, historique, budget, mouvements, abonnements, objectifs, pistes, taux) et cherche dans les fiches d'aide (`src/lib/server/knowledge.ts`). Un membre ne peut interroger que ses propres comptes ; l'admin peut interroger tout le foyer. Il ne modifie jamais rien. Les échanges sont gardés dans `assistant_log`.
+Le bouton « Poser une question » (en haut) ouvre une conversation. L'assistant (Claude Opus 5.5, via l'API Claude) répond à partir des comptes du membre connecté : il appelle des outils en lecture seule (patrimoine, comptes, historique, budget, mouvements, abonnements, objectifs, pistes, taux) et cherche dans les fiches d'aide (`services/noyau/src/knowledge.ts`). Un membre ne peut interroger que ses propres comptes ; l'admin peut interroger tout le foyer. Il ne modifie jamais rien. Les échanges sont gardés dans `assistant_log`.
 
 Pour l'activer, sur l'ordinateur qui fait tourner l'appli :
 
 ```bash
-ant auth login   # ou mettre ANTHROPIC_API_KEY=... dans .env.local
+ant auth login   # ou mettre ANTHROPIC_API_KEY=... dans .env.local à la racine
 npm run dev
 ```
 
@@ -67,17 +87,4 @@ Chaque question est facturée par l'API Claude (quelques centimes). Si Claude Co
 
 ## Estimation immobilière
 
-La page Immobilier estime un bien à partir du prix médian au m² des ventes de sa commune : jeu de données « Prix immobilier par commune, ventes 2014 à 2025 (DVF), millésime 2026 » publié par Terralyse sur data.gouv.fr (Licence Ouverte 2.0). Le fichier est téléchargé au premier usage par le serveur local, puis gardé dans `.cache/` (il faut donc internet la première fois). Ajustements : à rénover −15 %, refait à neuf +10 %, extérieur +5 %, DPE F ou G −10 %. Sans connexion, on peut saisir un prix au m² à la main.
-
-## Organisation du code
-
-- `src/lib/types.ts` : modèle de données (futur schéma Supabase).
-- `src/lib/seed.ts` : membres, comptes, budgets et abonnements fictifs.
-- `src/lib/store.tsx` : données côté navigateur, chargées depuis la base ; `src/lib/actions.ts` : les modifications possibles.
-- `src/lib/server/db.ts`, `migrations.ts` : base SQLite ; `src/lib/server/assistant.ts` : l'assistant et ses outils.
-- `src/lib/portfolio.ts` : calculs (patrimoine net, séries, catégories, membres) pour le foyer ou un membre.
-- `src/lib/budget.ts` : roue budgétaire, règle 50/30/20, abonnements.
-- `src/lib/insights.ts` et `src/lib/regulated-rates.ts` : pistes et taux réglementés (au 1er août 2026).
-- `src/lib/estimation.ts`, `src/lib/server/dvf.ts`, `src/app/api/communes/` : estimation immobilière.
-- `src/components/ui/` : briques du style G.
-- `src/app/globals.css` : jetons de couleur et classes `glass-*`.
+La page Immobilier estime un bien à partir du prix médian au m² des ventes de sa commune : jeu de données « Prix immobilier par commune, ventes 2014 à 2025 (DVF), millésime 2026 » publié par Terralyse sur data.gouv.fr (Licence Ouverte 2.0). Le fichier est téléchargé au premier usage par le service noyau, puis gardé dans `data/cache/` (il faut donc internet la première fois). Ajustements : à rénover −15 %, refait à neuf +10 %, extérieur +5 %, DPE F ou G −10 %. Sans connexion, on peut saisir un prix au m² à la main.
