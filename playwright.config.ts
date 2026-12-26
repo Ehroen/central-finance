@@ -26,8 +26,14 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3000", locale: "fr-FR", timezoneId: "Europe/Paris", trace: "retain-on-failure" },
+  projects: [
+    // D'abord le premier lancement : il crée les comptes dont les autres tests se servent.
+    { name: "installation", testMatch: "installation.spec.ts" },
+    { name: "site", testIgnore: "installation.spec.ts", dependencies: ["installation"] },
+  ],
   webServer: [
     server("noyau", "http://127.0.0.1:4009/health"),
+    server("identite", "http://127.0.0.1:4001/health"),
     server("patrimoine", "http://127.0.0.1:4002/health"),
     server("gateway", "http://127.0.0.1:4000/api/health"),
     server("web", "http://localhost:3000"),
