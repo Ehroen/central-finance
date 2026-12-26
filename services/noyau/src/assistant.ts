@@ -289,9 +289,13 @@ ${isAdmin ? "" : `- ${asker.name} ne peut pas consulter les comptes des autres m
 
 /** Pose une question à l'assistant au nom d'un membre, avec l'historique de la conversation. */
 export async function askAssistant(memberId: string, messages: ChatMessage[]): Promise<AssistantReply> {
-  // Les comptes viennent du service patrimoine ; le reste de la base du noyau.
-  const { accounts } = await callService<{ accounts: Data["accounts"] }>("patrimoine", "/internal/accounts");
-  const data: Data = { ...loadSlice(), accounts };
+  // Les comptes viennent du service patrimoine, les membres du service identite ; le reste de la base du noyau.
+  const [{ accounts }, { members }] = await Promise.all([
+    callService<{ accounts: Data["accounts"] }>("patrimoine", "/internal/accounts"),
+    callService<{ members: Member[] }>("identite", "/internal/members"),
+  ]);
+  const { targets, ...slice } = loadSlice();
+  const data: Data = { ...slice, accounts, members: members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) };
   const asker = data.members.find((m) => m.id === memberId);
   if (!asker) throw new AssistantError("Membre inconnu.", 400);
   const history = messages.filter((m) => m.content.trim()).slice(-12);

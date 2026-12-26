@@ -1,24 +1,23 @@
 // Règles d'accès du noyau : ce qu'un membre voit et peut modifier.
 
 import type { Action } from "@cf/domain/actions";
-import type { Data } from "@cf/domain/types";
 import { HttpError, isPrivileged, requireAdmin, type Caller } from "@cf/service-kit";
+import type { Slice } from "./db";
 
 export const NOYAU_ACTIONS = new Set<Action["type"]>([
-  "updateMember", "addMember", "setBudgetAmount", "copyBudget", "clearBudget", "setBudgetTarget",
+  "setBudgetAmount", "copyBudget", "clearBudget", "setBudgetTarget",
   "saveSubscription", "deleteSubscription", "addTransaction", "deleteTransaction", "saveGoal", "deleteGoal",
   // deleteAccount : détache les objectifs liés au compte supprimé.
-  "deleteAccount", "resetDemo", "importData",
+  "deleteAccount", "resetDemo", "importData", "startEmpty",
 ]);
 
-/** Un membre voit ses propres budget, mouvements, abonnements et objectifs ; des autres, seulement le prénom. */
-export function visibleSlice(data: Data, caller: Caller): Data {
+/** Un membre voit seulement ses propres budget, plafonds, mouvements, abonnements et objectifs. */
+export function visibleSlice(data: Slice, caller: Caller): Slice {
   if (isPrivileged(caller)) return data;
   const me = caller.memberId;
   const mine = <T extends { memberId: string }>(list: T[]) => list.filter((x) => x.memberId === me);
   return {
-    ...data,
-    members: data.members.map((m) => (m.id === me ? m : { ...m, monthlyIncome: 0, budgetTargets: undefined })),
+    targets: Object.fromEntries(Object.entries(data.targets).filter(([id]) => id === me)),
     budgets: mine(data.budgets),
     transactions: mine(data.transactions),
     subscriptions: mine(data.subscriptions),
@@ -26,7 +25,7 @@ export function visibleSlice(data: Data, caller: Caller): Data {
   };
 }
 
-export function assertCanWrite(before: Data, caller: Caller, action: Action) {
+export function assertCanWrite(before: Slice, caller: Caller, action: Action) {
   if (!NOYAU_ACTIONS.has(action.type)) throw new HttpError(400, `Action non gérée par le noyau : ${action.type}.`);
   if (isPrivileged(caller)) return;
   const me = caller.memberId;
@@ -38,10 +37,6 @@ export function assertCanWrite(before: Data, caller: Caller, action: Action) {
     if (item) self(item.memberId);
   };
   switch (action.type) {
-    case "updateMember":
-      self(action.memberId);
-      if (action.patch.role) throw new HttpError(403, "Seul l'administrateur change les rôles.");
-      return;
     case "setBudgetAmount":
     case "copyBudget":
     case "clearBudget":

@@ -202,4 +202,85 @@ DROP TABLE goals;
 ALTER TABLE goals_new RENAME TO goals;
 `,
   },
+  {
+    version: 3,
+    name: "membres gérés par le service identite",
+    // Les membres ont quitté cette base : les tables sont recopiées sans leur clé
+    // étrangère vers members. L'ancienne table members reste, pour la reprise.
+    sql: `
+CREATE TABLE budget_entries_new (
+  member_id TEXT NOT NULL,
+  month     TEXT NOT NULL,
+  category  TEXT NOT NULL,
+  amount    REAL NOT NULL,
+  PRIMARY KEY (member_id, month, category)
+);
+INSERT INTO budget_entries_new SELECT member_id, month, category, amount FROM budget_entries ORDER BY rowid;
+DROP TABLE budget_entries;
+ALTER TABLE budget_entries_new RENAME TO budget_entries;
+
+CREATE TABLE budget_targets_new (
+  member_id TEXT NOT NULL,
+  category  TEXT NOT NULL,
+  amount    REAL NOT NULL CHECK (amount > 0),
+  PRIMARY KEY (member_id, category)
+);
+INSERT INTO budget_targets_new SELECT member_id, category, amount FROM budget_targets ORDER BY rowid;
+DROP TABLE budget_targets;
+ALTER TABLE budget_targets_new RENAME TO budget_targets;
+
+CREATE TABLE transactions_new (
+  id         TEXT PRIMARY KEY,
+  member_id  TEXT NOT NULL,
+  date       TEXT NOT NULL,
+  amount     REAL NOT NULL CHECK (amount > 0),
+  type       TEXT NOT NULL CHECK (type IN ('depense','revenu')),
+  category   TEXT NOT NULL,
+  label      TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+INSERT INTO transactions_new SELECT id, member_id, date, amount, type, category, label, created_at FROM transactions ORDER BY rowid;
+DROP TABLE transactions;
+ALTER TABLE transactions_new RENAME TO transactions;
+CREATE INDEX transactions_member_date ON transactions(member_id, date);
+
+CREATE TABLE subscriptions_new (
+  id         TEXT PRIMARY KEY,
+  member_id  TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  amount     REAL NOT NULL CHECK (amount >= 0),
+  frequency  TEXT NOT NULL CHECK (frequency IN ('mensuel','annuel')),
+  category   TEXT NOT NULL,
+  debit_day  INTEGER CHECK (debit_day BETWEEN 1 AND 31)
+);
+INSERT INTO subscriptions_new SELECT id, member_id, name, amount, frequency, category, debit_day FROM subscriptions ORDER BY rowid;
+DROP TABLE subscriptions;
+ALTER TABLE subscriptions_new RENAME TO subscriptions;
+
+CREATE TABLE goals_new (
+  id         TEXT PRIMARY KEY,
+  member_id  TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  target     REAL NOT NULL CHECK (target > 0),
+  saved      REAL NOT NULL DEFAULT 0,
+  account_id TEXT, -- compte du service patrimoine
+  deadline   TEXT
+);
+INSERT INTO goals_new SELECT id, member_id, name, target, saved, account_id, deadline FROM goals ORDER BY rowid;
+DROP TABLE goals;
+ALTER TABLE goals_new RENAME TO goals;
+
+CREATE TABLE assistant_log_new (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  member_id  TEXT,
+  question   TEXT NOT NULL,
+  answer     TEXT NOT NULL,
+  tools_used TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+INSERT INTO assistant_log_new SELECT id, member_id, question, answer, tools_used, created_at FROM assistant_log ORDER BY id;
+DROP TABLE assistant_log;
+ALTER TABLE assistant_log_new RENAME TO assistant_log;
+`,
+  },
 ];

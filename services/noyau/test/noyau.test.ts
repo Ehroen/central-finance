@@ -8,7 +8,7 @@ import { MIGRATIONS } from "../src/migrations";
 
 // La base est ouverte au premier appel : on choisit la mémoire avant de charger le module.
 process.env.CENTRAL_FINANCE_DB = ":memory:";
-const { getMeta, loadLegacyAccounts, loadSlice, runAction } = await import("../src/db");
+const { getMeta, loadLegacyAccounts, loadLegacyMembers, loadSlice, runAction } = await import("../src/db");
 const { assertCanWrite, visibleSlice } = await import("../src/domain");
 const { parseSynthese } = await import("../src/dvf");
 const { searchKnowledge } = await import("../src/assistant");
@@ -18,29 +18,29 @@ const anne = { memberId: "anne", role: "membre" as const };
 const plain = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
 const byId = <T extends { id: string }>(list: T[]) => [...list].sort((a, b) => a.id.localeCompare(b.id));
 
-test("premier lancement : données de démonstration, relues à l'identique", () => {
+test("premier lancement : aucune donnée", () => {
+  assert.deepEqual(loadSlice(), { targets: {}, budgets: [], subscriptions: [], transactions: [], goals: [] });
+  assert.deepEqual([loadLegacyAccounts(), loadLegacyMembers()], [[], []]);
+  assert.notEqual(getMeta("demo"), "1");
+});
+
+test("données de démonstration, relues à l'identique", () => {
+  runAction({ type: "resetDemo" });
   const d = loadSlice();
   assert.equal(getMeta("demo"), "1");
-  assert.deepEqual(d.accounts, [], "les comptes appartiennent au service patrimoine");
-  assert.deepEqual(loadLegacyAccounts(), []);
-  assert.deepEqual(plain(byId(d.members)), plain(byId(SEED_DATA.members)));
+  assert.deepEqual(d.targets, { matthieu: SEED_DATA.members[0].budgetTargets, anne: SEED_DATA.members[1].budgetTargets });
   assert.deepEqual(plain(byId(d.transactions)), plain(byId(SEED_DATA.transactions)));
   assert.deepEqual(plain(byId(d.subscriptions)), plain(byId(SEED_DATA.subscriptions)));
   assert.deepEqual(plain(byId(d.goals)), plain(byId(SEED_DATA.goals)));
   assert.equal(d.budgets.length, SEED_DATA.budgets.length);
 });
 
-test("un membre ne voit que ses données, et des autres seulement le prénom", () => {
+test("un membre ne voit que ses données", () => {
   const seen = visibleSlice(loadSlice(), anne);
   for (const list of [seen.budgets, seen.transactions, seen.subscriptions, seen.goals]) {
     assert.ok(list.length > 0 && list.every((x) => x.memberId === "anne"));
   }
-  assert.equal(seen.members.length, SEED_DATA.members.length);
-  for (const m of seen.members.filter((x) => x.id !== "anne")) {
-    assert.equal(m.monthlyIncome, 0);
-    assert.equal(m.budgetTargets, undefined);
-  }
-  assert.equal(seen.members.find((m) => m.id === "anne")!.monthlyIncome, 3600);
+  assert.deepEqual(Object.keys(seen.targets), ["anne"]);
   assert.equal(visibleSlice(loadSlice(), admin).transactions.length, SEED_DATA.transactions.length);
 });
 
@@ -50,9 +50,6 @@ const sub = { id: "abo-x", name: "Test", amount: 5, frequency: "mensuel" as cons
 
 test("un membre ne modifie pas les données d'un autre", () => {
   const refused: Action[] = [
-    { type: "updateMember", memberId: "matthieu", patch: { monthlyIncome: 1 } },
-    { type: "updateMember", memberId: "anne", patch: { role: "admin" } },
-    { type: "addMember", id: "z", name: "Z" },
     { type: "setBudgetAmount", memberId: "matthieu", month: "2026-12-01", category: "autres", amount: 1 },
     { type: "copyBudget", memberId: "matthieu", fromMonth: "2026-11-01", toMonth: "2026-12-01" },
     { type: "clearBudget", memberId: "matthieu", month: "2026-11-01" },
@@ -67,6 +64,7 @@ test("un membre ne modifie pas les données d'un autre", () => {
     { type: "saveGoal", goal: { ...goal, id: "g1", memberId: "anne" } },
     { type: "deleteGoal", id: "g1" },
     { type: "resetDemo" },
+    { type: "startEmpty", memberId: "anne" },
     { type: "importData", data: SEED_DATA },
   ];
   for (const action of refused) {
@@ -74,7 +72,6 @@ test("un membre ne modifie pas les données d'un autre", () => {
     assert.doesNotThrow(() => assertCanWrite(loadSlice(), admin, action));
   }
   const allowed: Action[] = [
-    { type: "updateMember", memberId: "anne", patch: { monthlyIncome: 3700 } },
     { type: "addTransaction", transaction: { ...movement, memberId: "anne" } },
     { type: "saveGoal", goal: { ...goal, memberId: "anne" } },
     { type: "deleteSubscription", id: "s9" },
@@ -95,7 +92,10 @@ test("les modifications sont enregistrées et relues", () => {
   runAction({ type: "saveSubscription", sub: { ...sub, memberId: "anne", day: 3 } });
   const d = loadSlice();
   assert.deepEqual(d.transactions.find((t) => t.id === "x"), { ...movement, memberId: "anne" });
-  assert.deepEqual(d.members.find((m) => m.id === "henri")!.budgetTargets, { loisirs: 80 });
+  assert.deepEqual(d.targets.henri, { loisirs: 80 });
+  assert.deepEqual(d.targets.anne, SEED_DATA.members[1].budgetTargets, "les plafonds des autres restent");
+  runAction({ type: "setBudgetTarget", memberId: "henri", category: "loisirs", amount: null });
+  assert.equal(loadSlice().targets.henri, undefined);
   assert.equal(d.subscriptions.find((s) => s.id === "abo-x")!.day, 3);
   assert.equal(getMeta("demo"), "0");
 });
@@ -107,21 +107,37 @@ test("un objectif peut suivre un compte du service patrimoine", () => {
   assert.equal(loadSlice().goals.find((g) => g.id === "objectif-x")!.accountId, undefined);
 });
 
-test("migration 2 : les objectifs d'une base existante sont gardés", () => {
+test("migrations : une base existante garde tout", () => {
   const old = new Database(":memory:");
   old.pragma("foreign_keys = ON");
   old.exec(MIGRATIONS[0].sql);
-  old.exec("INSERT INTO members (id, name) VALUES ('anne', 'Anne'); INSERT INTO accounts (id, name, category) VALUES ('c1', 'Livret', 'livret')");
-  old.exec("INSERT INTO goals VALUES ('g1', 'anne', 'Cuisine', 12000, 4800, 'c1', '2027-09-01'), ('g2', 'anne', 'Vélo', 900, 0, NULL, NULL)");
-  const before = old.prepare("SELECT * FROM goals").all();
-  old.transaction(() => old.exec(MIGRATIONS[1].sql))();
-  assert.deepEqual(old.prepare("SELECT * FROM goals").all(), before);
+  old.exec(`INSERT INTO members (id, name, role, monthly_income) VALUES ('matthieu', 'Matthieu', 'admin', 4321), ('anne', 'Anne', 'membre', 3600);
+    INSERT INTO accounts (id, name, category) VALUES ('c1', 'Livret', 'livret');
+    INSERT INTO budget_entries VALUES ('anne', '2026-12-01', 'loisirs', 12.5);
+    INSERT INTO budget_targets VALUES ('anne', 'loisirs', 80);
+    INSERT INTO transactions (id, member_id, date, amount, type, category, label) VALUES ('t2', 'anne', '2026-12-03', 5, 'depense', 'autres', 'B'), ('t1', 'anne', '2026-12-03', 6, 'revenu', 'prime', 'A');
+    INSERT INTO subscriptions VALUES ('s1', 'anne', 'Yoga', 45, 'mensuel', 'sport', NULL);
+    INSERT INTO goals VALUES ('g1', 'anne', 'Cuisine', 12000, 4800, 'c1', '2027-09-01'), ('g2', 'anne', 'Vélo', 900, 0, NULL, NULL);
+    INSERT INTO assistant_log (member_id, question, answer) VALUES ('anne', 'Q', 'R');`);
+  const tables = ["members", "accounts", "budget_entries", "budget_targets", "transactions", "subscriptions", "goals", "assistant_log"];
+  const dump = () => tables.map((t) => old.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all());
+  const before = dump();
+  for (const m of MIGRATIONS.slice(1)) old.transaction(() => old.exec(m.sql))();
+  assert.deepEqual(dump(), before);
+  assert.deepEqual(old.pragma("foreign_key_check"), []);
+  assert.deepEqual(loadLegacyMembers(old).map((m) => [m.id, m.role, m.monthlyIncome]).sort(), [["anne", "membre", 3600], ["matthieu", "admin", 4321]]);
 });
 
 test("retour aux données de démonstration", () => {
   runAction({ type: "resetDemo" });
   assert.equal(getMeta("demo"), "1");
   assert.equal(loadSlice().transactions.length, SEED_DATA.transactions.length);
+});
+
+test("foyer vide : tout est effacé", () => {
+  runAction({ type: "startEmpty", memberId: "matthieu" });
+  assert.deepEqual(loadSlice(), { targets: {}, budgets: [], subscriptions: [], transactions: [], goals: [] });
+  assert.equal(getMeta("demo"), "0");
 });
 
 test("fiches d'aide : recherche sans accents, mots courants ignorés", () => {
