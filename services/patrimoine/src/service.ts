@@ -9,12 +9,16 @@ import { applyToAccounts, assertCanWrite, visibleAccounts } from "./domain";
 /** Comptes de l'ancienne base unique, à reprendre au premier lancement (null si aucun). */
 export type LegacySource = () => Promise<{ accounts: Account[]; demo: boolean } | null>;
 
+/** Prévient les services qui gardent un lien vers un compte, juste avant de le supprimer. */
+export type AccountLinks = (accountId: string) => Promise<void>;
+
 export class Patrimoine {
   private ready: Promise<void> | null = null;
 
   constructor(
     private readonly conn: Db,
     private readonly legacy: LegacySource,
+    private readonly detachAccount: AccountLinks,
   ) {}
 
   /** Au premier lancement : reprend les comptes de l'ancienne base s'il y en a, sinon démarre vide. */
@@ -43,6 +47,7 @@ export class Patrimoine {
 
   async run(caller: Caller, action: Action) {
     await this.init();
+    if (action.type === "deleteAccount") await this.beforeDelete(caller, action);
     this.conn.transaction(() => {
       const before = loadAccounts(this.conn);
       assertCanWrite(before, caller, action);
@@ -56,5 +61,17 @@ export class Patrimoine {
         setMeta(this.conn, "demo", "0");
       }
     })();
+  }
+
+  /** Les liens d'abord : si un service ne répond pas, rien n'est supprimé et on peut réessayer. */
+  private async beforeDelete(caller: Caller, action: Extract<Action, { type: "deleteAccount" }>) {
+    const accounts = loadAccounts(this.conn);
+    assertCanWrite(accounts, caller, action);
+    if (!accounts.some((a) => a.id === action.accountId)) return;
+    try {
+      await this.detachAccount(action.accountId);
+    } catch (err) {
+      throw new HttpError(503, `Le compte n'a pas été supprimé : ses objectifs n'ont pas pu être détachés (${err instanceof Error ? err.message : err}).`);
+    }
   }
 }

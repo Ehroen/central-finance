@@ -8,7 +8,13 @@ import { SERVICES, callService, requireService, startService } from "@cf/service
 import { openDb } from "./db";
 import { Patrimoine } from "./service";
 
-const patrimoine = new Patrimoine(openDb(), () => callService<{ accounts: Account[]; demo: boolean }>("noyau", "/internal/legacy-accounts"));
+const patrimoine = new Patrimoine(
+  openDb(),
+  () => callService<{ accounts: Account[]; demo: boolean }>("noyau", "/internal/legacy-accounts"),
+  async (accountId) => {
+    await callService("budget", "/internal/account-deleted", { method: "POST", body: { accountId } });
+  },
+);
 
 await startService({
   name: "patrimoine",

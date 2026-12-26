@@ -10,13 +10,13 @@ const anne = { memberId: "anne", role: "membre" as const };
 
 /** Un service qui contient les données de démonstration. */
 async function demoService() {
-  const p = new Patrimoine(openDb(":memory:"), async () => null);
+  const p = new Patrimoine(openDb(":memory:"), async () => null, async () => {});
   await p.run(admin, { type: "resetDemo" });
   return p;
 }
 
 test("premier lancement sans ancienne base : aucun compte", async () => {
-  const p = new Patrimoine(openDb(":memory:"), async () => ({ accounts: [], demo: false }));
+  const p = new Patrimoine(openDb(":memory:"), async () => ({ accounts: [], demo: false }), async () => {});
   assert.deepEqual(await p.snapshot(admin), { accounts: [], demo: false });
 });
 
@@ -32,7 +32,7 @@ test("données de démonstration relues à l'identique, puis effacées", async (
 
 test("reprise des comptes de l'ancienne base", async () => {
   const legacy = [{ ...SEED_DATA.accounts[0], name: "Repris" }];
-  const p = new Patrimoine(openDb(":memory:"), async () => ({ accounts: legacy, demo: false }));
+  const p = new Patrimoine(openDb(":memory:"), async () => ({ accounts: legacy, demo: false }), async () => {});
   const { accounts, demo } = await p.snapshot(admin);
   assert.equal(accounts.length, 1);
   assert.equal(accounts[0].name, "Repris");
@@ -58,4 +58,29 @@ test("ajout, modification, suppression d'un compte", async () => {
   assert.equal((await p.snapshot(admin)).accounts.find((a) => a.id === "t")?.name, "Test 2");
   await p.run(admin, { type: "deleteAccount", accountId: "t" });
   assert.equal((await p.snapshot(admin)).accounts.some((a) => a.id === "t"), false);
+});
+
+test("supprimer un compte détache d'abord ses objectifs", async () => {
+  const detached: string[] = [];
+  let down = false;
+  const p = new Patrimoine(openDb(":memory:"), async () => null, async (id) => {
+    if (down) throw new Error("budget arrêté");
+    detached.push(id);
+  });
+  await p.run(admin, { type: "resetDemo" });
+  const other = SEED_DATA.accounts.find((a) => !a.owners.some((o) => o.memberId === "anne"))!.id;
+  const mine = (await p.snapshot(anne)).accounts[0].id;
+  const exists = async (id: string) => (await p.snapshot(admin)).accounts.some((a) => a.id === id);
+
+  await assert.rejects(p.run(anne, { type: "deleteAccount", accountId: other }), { status: 403 });
+  await p.run(anne, { type: "deleteAccount", accountId: "inconnu" });
+  assert.deepEqual(detached, [], "ni pour le compte d'un autre, ni pour un compte inconnu");
+
+  down = true;
+  await assert.rejects(p.run(anne, { type: "deleteAccount", accountId: mine }), { status: 503 });
+  assert.equal(await exists(mine), true, "budget ne répond pas : rien n'est supprimé");
+  down = false;
+  await p.run(anne, { type: "deleteAccount", accountId: mine });
+  assert.deepEqual(detached, [mine]);
+  assert.equal(await exists(mine), false);
 });
