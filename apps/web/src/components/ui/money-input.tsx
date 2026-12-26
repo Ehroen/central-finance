@@ -32,7 +32,7 @@ export function MoneyInput({ label, value, onChange, hideLabel, placeholder, all
           value={value}
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
-          className="cf-input pr-9 text-right"
+          className="cf-input pr-10 text-right"
         />
         <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted">
           {unit}
