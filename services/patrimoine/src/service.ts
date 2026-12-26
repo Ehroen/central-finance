@@ -1,7 +1,6 @@
 // Le service patrimoine sans HTTP : lecture, actions, premier remplissage.
 
 import type { Action } from "@cf/domain/actions";
-import { SEED_DATA } from "@cf/domain/seed";
 import type { Account } from "@cf/domain/types";
 import { HttpError, type Caller } from "@cf/service-kit";
 import { clearAccounts, countAccounts, getMeta, loadAccounts, setMeta, writeAccounts, type Db } from "./db";
@@ -18,16 +17,15 @@ export class Patrimoine {
     private readonly legacy: LegacySource,
   ) {}
 
-  /** Au premier lancement : reprend les comptes de l'ancienne base, sinon les comptes de démonstration. */
+  /** Au premier lancement : reprend les comptes de l'ancienne base s'il y en a, sinon démarre vide. */
   private init(): Promise<void> {
     this.ready ??= (async () => {
       if (getMeta(this.conn, "initialized") === "1") return;
       const old = countAccounts(this.conn) === 0 ? await this.legacy() : null;
       this.conn.transaction(() => {
-        if (countAccounts(this.conn) === 0) {
-          const accounts = old && old.accounts.length ? old.accounts : SEED_DATA.accounts;
-          writeAccounts(this.conn, [], accounts);
-          setMeta(this.conn, "demo", old && old.accounts.length ? (old.demo ? "1" : "0") : "1");
+        if (old?.accounts.length) {
+          writeAccounts(this.conn, [], old.accounts);
+          setMeta(this.conn, "demo", old.demo ? "1" : "0");
         }
         setMeta(this.conn, "initialized", "1");
       })();
@@ -49,7 +47,7 @@ export class Patrimoine {
       const before = loadAccounts(this.conn);
       assertCanWrite(before, caller, action);
       const after = applyToAccounts(before, action);
-      if (action.type === "resetDemo" || action.type === "importData") {
+      if (action.type === "resetDemo" || action.type === "importData" || action.type === "startEmpty") {
         clearAccounts(this.conn);
         writeAccounts(this.conn, [], after);
         setMeta(this.conn, "demo", action.type === "resetDemo" ? "1" : "0");

@@ -6,7 +6,7 @@ import { applyAction, type Action } from "@cf/domain/actions";
 import type { Account, Data } from "@cf/domain/types";
 import { HttpError, isPrivileged, requireAdmin, type Caller } from "@cf/service-kit";
 
-export const PATRIMOINE_ACTIONS = new Set<Action["type"]>(["saveStatements", "addAccount", "updateAccount", "deleteAccount", "resetDemo", "importData"]);
+export const PATRIMOINE_ACTIONS = new Set<Action["type"]>(["saveStatements", "addAccount", "updateAccount", "deleteAccount", "resetDemo", "importData", "startEmpty"]);
 
 const owns = (a: Account, memberId: string | null) => a.owners.some((o) => o.memberId === memberId);
 

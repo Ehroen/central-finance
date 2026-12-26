@@ -8,11 +8,26 @@ import { Patrimoine } from "../src/service";
 const admin = { memberId: "matthieu", role: "admin" as const };
 const anne = { memberId: "anne", role: "membre" as const };
 
-test("premier lancement : comptes de démonstration, relus à l'identique", async () => {
+/** Un service qui contient les données de démonstration. */
+async function demoService() {
   const p = new Patrimoine(openDb(":memory:"), async () => null);
+  await p.run(admin, { type: "resetDemo" });
+  return p;
+}
+
+test("premier lancement sans ancienne base : aucun compte", async () => {
+  const p = new Patrimoine(openDb(":memory:"), async () => ({ accounts: [], demo: false }));
+  assert.deepEqual(await p.snapshot(admin), { accounts: [], demo: false });
+});
+
+test("données de démonstration relues à l'identique, puis effacées", async () => {
+  const p = await demoService();
   const { accounts, demo } = await p.snapshot(admin);
   assert.equal(demo, true);
   assert.deepEqual(JSON.parse(JSON.stringify(accounts)), JSON.parse(JSON.stringify(SEED_DATA.accounts)));
+  await assert.rejects(p.run(anne, { type: "startEmpty", memberId: "anne" }), /administrateur/);
+  await p.run(admin, { type: "startEmpty", memberId: "matthieu" });
+  assert.deepEqual(await p.snapshot(admin), { accounts: [], demo: false });
 });
 
 test("reprise des comptes de l'ancienne base", async () => {
@@ -25,7 +40,7 @@ test("reprise des comptes de l'ancienne base", async () => {
 });
 
 test("un membre ne voit et ne modifie que ses comptes", async () => {
-  const p = new Patrimoine(openDb(":memory:"), async () => null);
+  const p = await demoService();
   const mine = (await p.snapshot(anne)).accounts;
   assert.ok(mine.length > 0 && mine.every((a) => a.owners.some((o) => o.memberId === "anne")));
   const other = SEED_DATA.accounts.find((a) => !a.owners.some((o) => o.memberId === "anne"))!;
@@ -37,7 +52,7 @@ test("un membre ne voit et ne modifie que ses comptes", async () => {
 });
 
 test("ajout, modification, suppression d'un compte", async () => {
-  const p = new Patrimoine(openDb(":memory:"), async () => null);
+  const p = await demoService();
   await p.run(admin, { type: "addAccount", account: { id: "t", name: "Test", institution: "B", category: "livret", owners: [{ memberId: "anne", share: 1 }] }, openingBalance: 10, date: "2026-12-01" });
   await p.run(admin, { type: "updateAccount", accountId: "t", patch: { name: "Test 2" } });
   assert.equal((await p.snapshot(admin)).accounts.find((a) => a.id === "t")?.name, "Test 2");

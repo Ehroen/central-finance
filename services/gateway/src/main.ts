@@ -1,26 +1,56 @@
 // Passerelle : la seule porte du site vers le backend.
-// /api/<service>/<chemin> est transmis au service, avec le jeton interne et
-// l'identité du membre (pour l'instant le profil choisi dans « Connecté en tant que » ;
-// le service identite fournira une vraie session).
+// /api/<service>/<chemin> est transmis au service, avec le jeton interne et l'identité
+// du membre. Cette identité vient de la session (cookie), vérifiée par le service
+// identite ; tout ce que le navigateur prétend dans ses en-têtes est ignoré.
 
-import { HttpError, INTERNAL_TOKEN, SERVICES, callService, serviceUrl, startService, type ServiceName } from "@cf/service-kit";
+import { HttpError, INTERNAL_TOKEN, SERVICES, SESSION_COOKIE, callService, serviceUrl, startService, type ServiceName } from "@cf/service-kit";
 
 /** Services joignables depuis le site. */
-const ROUTED: ServiceName[] = ["patrimoine", "noyau"];
+const ROUTED: ServiceName[] = ["identite", "patrimoine", "noyau"];
 
-// Rôle de chaque membre, demandé au service qui gère les membres (gardé 10 secondes).
-let roles: { at: number; map: Map<string, "admin" | "membre"> } | null = null;
-async function roleOf(memberId: string): Promise<"admin" | "membre"> {
-  if (!roles || Date.now() - roles.at > 10_000) {
-    const { members } = await callService<{ members: { id: string; role: "admin" | "membre" }[] }>("noyau", "/internal/members");
-    roles = { at: Date.now(), map: new Map(members.map((m) => [m.id, m.role])) };
+/** Les seules routes ouvertes sans session (avec /api/health). */
+const PUBLIC = new Set(["GET identite/setup", "POST identite/setup", "POST identite/login"]);
+
+/** Ce que l'on peut faire tant qu'on n'a pas remplacé son mot de passe provisoire. */
+const WITH_TEMPORARY_PASSWORD = new Set(["GET identite/me", "POST identite/password", "POST identite/logout"]);
+
+type Session = { memberId: string; role: "admin" | "membre"; mustChangePassword: boolean };
+
+// Sessions vérifiées, gardées 30 secondes. Toute écriture dans identite vide ce cache :
+// une déconnexion ou un changement de rôle prend donc effet tout de suite.
+const CACHE_MS = 30_000;
+const cache = new Map<string, { at: number; session: Session }>();
+let generation = 0;
+const forgetSessions = () => {
+  generation++;
+  cache.clear();
+};
+
+async function sessionOf(token: string | null): Promise<Session> {
+  const refuse = () => new HttpError(401, "Connecte-toi pour continuer.");
+  if (!token) throw refuse();
+  const known = cache.get(token);
+  if (known && Date.now() - known.at < CACHE_MS) return known.session;
+  cache.delete(token);
+  const asked = generation;
+  const { session } = await callService<{ session: Session | null }>("identite", `/internal/session/${encodeURIComponent(token)}`).catch((err) => {
+    if (err instanceof HttpError && err.status < 500) throw refuse();
+    throw unavailable("identite");
+  });
+  if (!session) throw refuse();
+  // Le cache a pu être vidé pendant la question : la réponse est peut-être déjà périmée.
+  if (asked === generation) cache.set(token, { at: Date.now(), session });
+  return session;
+}
+
+const unavailable = (service: string) => new HttpError(503, `Le service ${service} ne répond pas. Est-ce que « npm run dev » tourne ?`);
+
+function readCookie(header: string | undefined): string | null {
+  for (const part of (header ?? "").split(";")) {
+    const [name, value] = part.trim().split("=");
+    if (name === SESSION_COOKIE && value && /^[\w-]{20,100}$/.test(value)) return value;
   }
-  const role = roles.map.get(memberId);
-  if (!role) {
-    roles = null;
-    throw new HttpError(401, "Membre inconnu.");
-  }
-  return role;
+  return null;
 }
 
 export const app = await startService({
@@ -28,7 +58,9 @@ export const app = await startService({
   port: SERVICES.gateway,
   requireInternalToken: false,
   routes: (app) => {
-    // Le corps est transmis tel quel au service.
+    // Le corps est transmis tel quel au service. JSON seulement : un formulaire posté
+    // depuis un autre site web est refusé.
+    app.removeAllContentTypeParsers();
     app.addContentTypeParser("application/json", { parseAs: "string" }, (_req, body, done) => done(null, body));
 
     app.get("/api/health", async () => {
@@ -45,31 +77,40 @@ export const app = await startService({
       return { gateway: true, services: Object.fromEntries(checks) };
     });
 
-    app.all("/api/:service/*", async (req, reply) => {
-      const { service } = req.params as { service: string; "*": string };
-      if (!ROUTED.includes(service as ServiceName)) throw new HttpError(404, `Service inconnu : ${service}.`);
-      const memberId = String(req.headers["x-cf-member"] ?? "");
-      if (!memberId) throw new HttpError(401, "Aucun membre connecté.");
-      const role = await roleOf(memberId);
+    app.all("/api/*", async (req, reply) => {
+      const path = (req.params as { "*": string })["*"];
+      const service = path.split("/")[0] as ServiceName;
+      const rest = path.slice(service.length + 1);
+      const route = `${req.method} ${path}`;
 
-      const rest = (req.params as { "*": string })["*"];
+      const token = readCookie(req.headers.cookie);
+      const session = PUBLIC.has(route) ? null : await sessionOf(token);
+      if (session?.mustChangePassword && !WITH_TEMPORARY_PASSWORD.has(route)) throw new HttpError(403, "Choisis d'abord ton propre mot de passe.");
+      if (!ROUTED.includes(service) || rest.split("/").includes("internal")) throw new HttpError(404, `Adresse inconnue : /api/${path}.`);
+
       const query = req.url.includes("?") ? req.url.slice(req.url.indexOf("?")) : "";
+      const writesIdentity = service === "identite" && req.method !== "GET";
       let res: Response;
       try {
-        res = await fetch(`${serviceUrl(service as ServiceName)}/${rest}${query}`, {
+        res = await fetch(`${serviceUrl(service)}/${rest}${query}`, {
           method: req.method,
           headers: {
             "x-cf-internal-token": INTERNAL_TOKEN,
-            "x-cf-member": memberId,
-            "x-cf-role": role,
+            ...(session ? { "x-cf-member": session.memberId, "x-cf-role": session.role } : {}),
+            ...(session && token && service === "identite" ? { "x-cf-session": token } : {}),
             ...(typeof req.body === "string" ? { "content-type": "application/json" } : {}),
           },
           body: typeof req.body === "string" && req.method !== "GET" ? req.body : undefined,
         });
       } catch {
-        throw new HttpError(503, `Le service ${service} ne répond pas. Est-ce que « npm run dev » tourne ?`);
+        throw unavailable(service);
+      } finally {
+        if (writesIdentity) forgetSessions();
       }
       reply.status(res.status).header("content-type", res.headers.get("content-type") ?? "application/json");
+      // Seul le service identite pose un cookie.
+      const setCookie = service === "identite" ? res.headers.getSetCookie() : [];
+      if (setCookie.length) reply.header("set-cookie", setCookie);
       return reply.send(await res.text());
     });
   },

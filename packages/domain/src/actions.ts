@@ -25,7 +25,11 @@ export type Action =
   | { type: "saveGoal"; goal: Goal }
   | { type: "deleteGoal"; id: string }
   | { type: "resetDemo" }
+  /** Efface tout, sauf le membre qui le demande (« Commencer avec un foyer vide »). */
+  | { type: "startEmpty"; memberId: string }
   | { type: "importData"; data: Data };
+
+export const EMPTY_DATA: Data = { members: [], accounts: [], budgets: [], subscriptions: [], transactions: [], goals: [] };
 
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -100,6 +104,8 @@ export function applyAction(d: Data, action: Action): Data {
       return { ...d, goals: d.goals.filter((g) => g.id !== action.id) };
     case "resetDemo":
       return SEED_DATA;
+    case "startEmpty":
+      return { ...EMPTY_DATA, members: d.members.filter((m) => m.id === action.memberId).map((m) => ({ ...m, budgetTargets: undefined })) };
     case "importData":
       return normalizeData(action.data);
   }

@@ -31,6 +31,9 @@ declare module "fastify" {
 /** Jeton partagé entre la passerelle et les services. À changer en production (variable CF_INTERNAL_TOKEN). */
 export const INTERNAL_TOKEN = process.env.CF_INTERNAL_TOKEN ?? "dev-interne";
 
+/** Cookie de session du navigateur, posé par le service identite et lu par la passerelle. */
+export const SESSION_COOKIE = "cf_session";
+
 /** Dossier des bases SQLite : <dépôt>/data par défaut. */
 export const DATA_DIR = process.env.CF_DATA_DIR ?? path.join(REPO_ROOT, "data");
 
@@ -39,6 +42,7 @@ export const dataFile = (name: string) => path.join(DATA_DIR, name);
 /** Les services et leur port local. L'adresse se change avec CF_<NOM>_URL (ex. dans Docker). */
 export const SERVICES = {
   gateway: 4000,
+  identite: 4001,
   patrimoine: 4002,
   noyau: 4009,
 } as const;

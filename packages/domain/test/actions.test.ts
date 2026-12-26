@@ -117,6 +117,11 @@ const CASES: Record<Action["type"], () => void> = {
     const changed = applyAction(data, { type: "deleteAccount", accountId: "cc-anne" });
     assert.deepEqual(applyAction(changed, { type: "resetDemo" }), SEED_DATA);
   },
+  startEmpty: () => {
+    const d = applyAction(data, { type: "startEmpty", memberId: "matthieu" });
+    assert.deepEqual(d.members.map((m) => [m.id, m.monthlyIncome, m.budgetTargets]), [["matthieu", 4200, undefined]]);
+    assert.deepEqual([d.accounts, d.budgets, d.subscriptions, d.transactions, d.goals], [[], [], [], [], []]);
+  },
   importData: () => {
     const mine: Data = { members: [data.members[0]], accounts: [], budgets: [], subscriptions: [], transactions: [], goals: [] };
     assert.deepEqual(applyAction(data, { type: "importData", data: mine }), mine);
