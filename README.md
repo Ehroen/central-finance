@@ -13,22 +13,33 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, patrimoine 4002, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
+Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, identité 4001, patrimoine 4002, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
+
+## Se connecter
+
+Au premier lancement, le site demande de créer le compte administrateur, puis de choisir entre un foyer vide et une famille de démonstration. Si une base d'une version précédente existe déjà, ses membres, comptes et budgets sont repris.
+
+- **Inviter quelqu'un** : page Foyer, « Inviter ». L'appli affiche un mot de passe provisoire, à dire de vive voix ; la personne choisit le sien à sa première connexion.
+- **Un enfant** n'a pas besoin de compte : l'administrateur saisit pour lui.
+- **Mot de passe oublié** : l'administrateur en donne un nouveau depuis Foyer. Si c'est l'administrateur qui l'a oublié, sur l'ordinateur qui fait tourner l'appli : `npm run mot-de-passe -- son@adresse.fr`.
+
+Chaque membre ne voit et ne modifie que ses données ; l'administrateur voit tout le foyer. Les mots de passe sont hachés (scrypt), une session dure 30 jours, et 5 essais ratés bloquent une adresse pendant un quart d'heure. L'appli tourne en http, sans chiffrement : à garder sur le réseau de la maison, pas sur internet.
 
 ## Architecture : un composant par domaine
 
-Le site Next.js ne contient que les écrans. Tout `/api/…` part vers la passerelle, qui identifie le membre et transmet au service concerné. Chaque service possède sa base et n'est joignable qu'avec le jeton interne (`CF_INTERNAL_TOKEN`, à changer en production). Plan complet : [Architecture backend en microservices](https://claude.ai/artifact/R7apd1ZWCCbAbDUCroxUKo).
+Le site Next.js ne contient que les écrans. Tout `/api/…` part vers la passerelle, qui vérifie la session, en déduit le membre et transmet au service concerné. Chaque service possède sa base et n'est joignable qu'avec le jeton interne (`CF_INTERNAL_TOKEN`, à changer en production). Plan complet : [Architecture backend en microservices](https://claude.ai/artifact/R7apd1ZWCCbAbDUCroxUKo).
 
 | Composant | Dossier | Rôle | Base |
 | --- | --- | --- | --- |
 | Site | `apps/web` | Écrans (Next.js) | aucune |
-| Passerelle | `services/gateway` | Point d'entrée, membre et rôle, routage | aucune |
+| Passerelle | `services/gateway` | Point d'entrée, vérification de la session, routage | aucune |
+| Identité | `services/identite` | Membres, comptes de connexion, sessions, invitations | `data/identite.db` |
 | Patrimoine | `services/patrimoine` | Comptes, titulaires, relevés, biens | `data/patrimoine.db` |
-| Noyau (temporaire) | `services/noyau` | Membres, budget, mouvements, abonnements, objectifs, estimation, assistant | `data/central-finance.db` |
+| Noyau (temporaire) | `services/noyau` | Budget, mouvements, abonnements, objectifs, estimation, assistant | `data/central-finance.db` |
 | Domaine partagé | `packages/domain` | Types, actions, données de démo, calculs | – |
 | Socle des services | `packages/service-kit` | Serveur, santé, jeton interne, appels entre services | – |
 
-Le noyau sera découpé en services `identite`, `budget`, `immobilier`, `conseil` et `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
+Le noyau sera découpé en services `budget`, `immobilier`, `conseil` et `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
 
 ## Vérifier avant de pousser
 
@@ -48,24 +59,25 @@ npm run e2e                       # le vrai site dans un navigateur, sur une bas
 | 3. Écrans principaux | Saisie du mois, Comptes, Immobilier, Budget (roue budgétaire, abonnements), Pistes, Foyer | Fait (POC) |
 | 4. Pistes v0 | Règles selon revenu, argent qui dort, budget et abonnements | Fait (POC) |
 | 2a. Base de données | SQLite locale, une base par service | Fait |
-| 2d. Microservices | Passerelle + service patrimoine, noyau temporaire pour le reste | En cours |
+| 2d. Microservices | Passerelle, services identité et patrimoine, noyau temporaire pour le reste | En cours |
 | 2b. Assistant | « Poser une question » : agent Claude qui lit la base et les fiches d'aide (RAG) | Fait (POC) |
-| 2c. Accès | Supabase (Europe), connexion par e-mail, rôles admin / membre | À faire |
+| 2c. Accès | Connexion par e-mail et mot de passe, rôles admin / membre, invitations | Fait |
 | 5. Mise en ligne | Vraies données, invitations, sauvegardes | Plus tard (test en local pour l'instant) |
 
-Le sélecteur « Connecté en tant que » simule la connexion : l'admin voit tout le foyer, un membre ne voit que ses comptes. Ce n'est pas encore une vraie sécurité (n'importe qui sur le réseau local peut choisir un profil). « Foyer » permet d'exporter les données en JSON ou de revenir aux données de démonstration.
+« Foyer » permet d'exporter les données en JSON, de charger la démonstration ou de tout effacer.
 
 ## Base de données
 
-Chaque service a son fichier SQLite dans `data/` (non versionné), créé au premier lancement avec les données de démonstration : `patrimoine.db` pour les comptes, `central-finance.db` pour le reste. Au premier lancement, le service patrimoine reprend les comptes de l'ancienne base unique. Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
+Chaque service a son fichier SQLite dans `data/` (non versionné), créé vide au premier lancement : `identite.db` pour les membres et les connexions, `patrimoine.db` pour les comptes, `central-finance.db` pour le reste. Un nouveau service reprend au premier lancement les données de l'ancienne base unique, s'il y en a. Pour repartir de zéro : arrêter l'appli et vider `data/`. Pour sauvegarder : copier `data/`. Un autre emplacement se choisit avec `CF_DATA_DIR`.
 
-Si des sommes avaient été saisies dans le navigateur avant la base, elles sont importées automatiquement à la première ouverture (une copie reste dans le navigateur).
+Si des sommes avaient été saisies dans le navigateur avant la base, l'écran de premier lancement propose de les reprendre (une copie reste dans le navigateur).
 
-Tables (`services/noyau/src/migrations.ts` et `services/patrimoine/src/migrations.ts`) :
+Tables (`src/migrations.ts` de chaque service) :
 
 | Table | Contenu |
 | --- | --- |
 | `members` | membres du foyer, rôle (admin / membre), revenu, seuils |
+| `users`, `sessions`, `login_failures` | comptes de connexion, sessions ouvertes, essais ratés |
 | `accounts`, `account_owners` | comptes et leurs titulaires (part de chacun, comptes joints) |
 | `statements` | un solde par compte et par mois (l'historique) |
 | `properties`, `property_estimates` | détails des biens immobiliers et historique des estimations |

@@ -4,7 +4,7 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 
 ## Lancer
 
-- `npm install` puis `npm run dev` à la racine : site sur http://localhost:3000, passerelle 4000, patrimoine 4002, noyau 4009.
+- `npm install` puis `npm run dev` à la racine : site sur http://localhost:3000, passerelle 4000, identite 4001, patrimoine 4002, noyau 4009.
 - Pas de mise en ligne pour l'instant : on teste en local uniquement.
 - Vérifications : `npm run check` (types, lint, tests, build) et `npm run e2e` (Playwright, `tests/e2e/`, ports 3000 et 400x libres). Un seul paquet : `npm test -w @cf/patrimoine`.
 - Toute nouvelle action de `packages/domain` a son test dans `packages/domain/test/actions.test.ts` (sinon les types échouent).
@@ -13,12 +13,13 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 ## Architecture (microservices, voir README)
 
 - `apps/web` : écrans Next.js 16 seulement, aucun accès direct à une base. Lire `apps/web/AGENTS.md` avant de toucher au code Next.
-- `services/gateway` : seule porte du site, ajoute le membre, son rôle et le jeton interne.
-- `services/patrimoine` : comptes, titulaires, relevés, biens. `services/noyau` : temporaire, tout le reste ; à découper en `identite`, `budget`, `immobilier`, `conseil`, `assistant`.
+- `services/gateway` : seule porte du site. Vérifie la session (cookie `cf_session`) auprès d'`identite`, puis ajoute le membre, son rôle et le jeton interne.
+- `services/identite` : membres, comptes de connexion (scrypt), sessions, invitations.
+- `services/patrimoine` : comptes, titulaires, relevés, biens. `services/noyau` : temporaire, tout le reste ; à découper en `budget`, `immobilier`, `conseil`, `assistant`.
 - `packages/domain` : types, `Action` + `applyAction` (utilisée par le site pour l'affichage immédiat et par les services pour l'écriture), données de démo, calculs.
-- `packages/service-kit` : `startService`, `callService`, `HttpError`, droits (`requireAdmin`, `isPrivileged`).
+- `packages/service-kit` : `startService`, `callService`, `HttpError`, droits (`requireAdmin`, `isPrivileged`) ; `@cf/service-kit/db` : `openDatabase` et ses migrations.
 - Règles : chaque service possède sa base (SQLite dans `data/`, schéma dans `src/migrations.ts`, migrations ajoutées, jamais modifiées) ; un service ne lit jamais la base d'un autre, il appelle son API ; les droits sont vérifiés dans le service (un membre ne voit et ne modifie que ses données, l'admin voit tout).
-- Développer par composant : nouvelle action ou type dans `packages/domain`, règle et route dans le service du domaine, routage de l'action dans `servicesFor` (`apps/web/src/lib/store.tsx`), écran dans `apps/web`.
+- Développer par composant : nouvelle action ou type dans `packages/domain`, règle et route dans le service du domaine, routage de l'action dans `servicesFor` (`apps/web/src/lib/api.ts`), écran dans `apps/web`.
 
 ## Style
 
@@ -30,4 +31,5 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 
 - Le propriétaire (Matthieu, admin du foyer) ne veut pas valider chaque tâche : avancer et committer en français.
 - Feuille de route : `docs/plan-v1.md`. Une branche par phase (`v1/phase-N-nom`), poussée sur GitHub ; **ne pas fusionner dans `main`** : Matthieu fusionne lui-même (il apprend). Donner la commande de fusion à la fin.
-- La connexion « Connecté en tant que » est encore simulée (en-tête `x-cf-member`) : pas une vraie sécurité avant le service `identite`.
+- La connexion est réelle : l'identité vient toujours de la session, jamais d'un en-tête du navigateur. Seules `GET/POST identite/setup`, `POST identite/login` et `/api/health` répondent sans session (`PUBLIC` dans `services/gateway/src/main.ts`) ; ne pas en ajouter sans raison.
+- Une base neuve est vide. Les tests de bout en bout passent par le vrai premier lancement (`tests/e2e/installation.spec.ts`), puis réutilisent les sessions ouvertes (`sessionOf`).

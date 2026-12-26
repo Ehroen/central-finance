@@ -41,14 +41,14 @@ export function MemberLogin({ member }: { member: Member }) {
       </div>
       {open ? (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <TextField label={`E-mail de ${member.name}`} type="email" autoComplete="off" required value={email} onChange={setEmail} />
+          <TextField label="Son e-mail" type="email" autoComplete="off" required value={email} onChange={setEmail} />
           <FormError message={error} />
           <SubmitButton pending={pending}>{login ? "Donner un nouveau mot de passe" : "Créer son compte"}</SubmitButton>
         </form>
       ) : null}
       {given ? (
         <div role="status" className="glass-tile flex flex-col gap-1.5 p-4">
-          <span className="text-[13px] text-muted">Mot de passe provisoire de {member.name}</span>
+          <span className="text-[13px] text-muted">Mot de passe provisoire</span>
           <span className="select-all font-mono text-lg font-semibold tracking-wide">{given.password}</span>
           <span className="text-[13px] text-muted">Dis-le-lui de vive voix, avec son e-mail ({given.email}). Il ne sera plus affiché, et devra être changé à la première connexion.</span>
         </div>

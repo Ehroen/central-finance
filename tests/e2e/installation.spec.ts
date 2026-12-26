@@ -47,7 +47,7 @@ test("charger la démonstration et inviter les membres", async ({ browser }) => 
     const name = member[0].toUpperCase() + member.slice(1);
     const card = page.getByRole("region", { name, exact: true });
     await card.getByRole("button", { name: `Inviter ${name}` }).click();
-    await card.getByLabel(`E-mail de ${name}`).fill(emailOf(member));
+    await card.getByLabel("Son e-mail").fill(emailOf(member));
     await card.getByRole("button", { name: "Créer son compte" }).click();
     const given = card.getByRole("status");
     await expect(given).toContainText("Mot de passe provisoire");
