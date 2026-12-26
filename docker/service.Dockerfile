@@ -1,7 +1,7 @@
 # Image commune : le site ou un service, choisi par SERVICE (web, gateway, patrimoine, noyau).
 FROM node:22-bookworm-slim
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 COPY apps/web/package.json apps/web/
 COPY packages/domain/package.json packages/domain/
 COPY packages/service-kit/package.json packages/service-kit/

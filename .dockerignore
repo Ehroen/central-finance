@@ -4,3 +4,6 @@ node_modules
 data
 .git
 .env*
+tests/e2e/.data
+test-results
+playwright-report
