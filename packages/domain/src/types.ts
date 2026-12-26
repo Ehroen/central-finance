@@ -98,16 +98,16 @@ export type BudgetCategory =
 export type BudgetKind = "besoin" | "envie";
 
 export const BUDGET_CATEGORIES: { id: BudgetCategory; label: string; kind: BudgetKind; color: string }[] = [
-  { id: "logement", label: "Logement", kind: "besoin", color: "#c4b5fd" },
-  { id: "alimentation", label: "Alimentation", kind: "besoin", color: "#a78bfa" },
-  { id: "transport", label: "Transports", kind: "besoin", color: "#818cf8" },
-  { id: "energie", label: "Énergie et télécom", kind: "besoin", color: "#93c5fd" },
-  { id: "sante", label: "Santé", kind: "besoin", color: "#67e8f9" },
-  { id: "loisirs", label: "Loisirs", kind: "envie", color: "#f0abfc" },
-  { id: "restaurants", label: "Restaurants", kind: "envie", color: "#f9a8d4" },
-  { id: "shopping", label: "Shopping", kind: "envie", color: "#fda4af" },
-  { id: "voyages", label: "Voyages", kind: "envie", color: "#fdba74" },
-  { id: "autres", label: "Autres", kind: "envie", color: "#d4d4d8" },
+  { id: "logement", label: "Logement", kind: "besoin", color: "#0E1E3A" },
+  { id: "alimentation", label: "Alimentation", kind: "besoin", color: "#2A4A7F" },
+  { id: "transport", label: "Transports", kind: "besoin", color: "#4F6FA5" },
+  { id: "energie", label: "Énergie et télécom", kind: "besoin", color: "#7F98C2" },
+  { id: "sante", label: "Santé", kind: "besoin", color: "#AFC0DB" },
+  { id: "loisirs", label: "Loisirs", kind: "envie", color: "#7A5C24" },
+  { id: "restaurants", label: "Restaurants", kind: "envie", color: "#A8843F" },
+  { id: "shopping", label: "Shopping", kind: "envie", color: "#C9A962" },
+  { id: "voyages", label: "Voyages", kind: "envie", color: "#DCC48F" },
+  { id: "autres", label: "Autres", kind: "envie", color: "#B7BCC6" },
 ];
 
 /** Dépenses d'un membre pour un mois, par catégorie. */

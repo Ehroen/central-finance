@@ -35,7 +35,7 @@ export function Budget() {
       <PageHeader title="Budget" subtitle={`Ce qui entre, ce qui sort et ce qui reste ${who}.`}>
         <label className="flex items-center gap-2 text-sm text-muted">
           <span className="sr-only">Mois</span>
-          <select value={month} onChange={(e) => setMonth(e.target.value)} className="glass-input !w-auto !rounded-full !py-2.5 font-semibold text-white">
+          <select value={month} onChange={(e) => setMonth(e.target.value)} className="cf-input !w-auto !py-2.5 font-semibold text-ink">
             {monthList.map((m) => (
               <option key={m} value={m}>
                 {formatMonthLong(m)}
@@ -52,9 +52,9 @@ export function Budget() {
         <div className="lg:col-span-3">
           <Cashflow month={month} months={history} />
         </div>
-        <section aria-labelledby="regle" className="glass-panel flex flex-col gap-5 p-5 sm:p-7 lg:col-span-2">
+        <section aria-labelledby="regle" className="cf-card flex flex-col gap-5 p-5 sm:p-7 lg:col-span-2">
           <div className="flex flex-col gap-1">
-            <h2 id="regle" className="text-[17px] font-semibold">
+            <h2 id="regle" className="font-serif text-[21px]">
               Règle 50 / 30 / 20
             </h2>
             <p className="text-[13px] text-muted">50 % pour les besoins, 30 % pour les envies, 20 % pour l&apos;épargne.</p>
@@ -72,8 +72,8 @@ export function Budget() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-5">
-        <section aria-labelledby="roue" className="glass-panel flex flex-col gap-4 p-5 sm:p-7 lg:col-span-2">
-          <h2 id="roue" className="text-[17px] font-semibold">
+        <section aria-labelledby="roue" className="cf-card flex flex-col gap-4 p-5 sm:p-7 lg:col-span-2">
+          <h2 id="roue" className="font-serif text-[21px]">
             Roue budgétaire
           </h2>
           <BudgetWheel slices={w.slices} income={w.income} spent={w.spent} />
@@ -112,9 +112,9 @@ function RuleBar({ label, value, ratio, target, over }: { label: string; value: 
           <span className="text-muted"> · {formatEuro(Math.round(value))}</span>
         </span>
       </div>
-      <div className="relative h-2 rounded-full bg-white/10" role="img" aria-label={`${label} : ${pct.format(ratio)}, objectif ${pct.format(target)}`}>
+      <div className="relative h-2 rounded-full bg-track" role="img" aria-label={`${label} : ${pct.format(ratio)}, objectif ${pct.format(target)}`}>
         <div className={`h-full rounded-full ${bad ? "bg-loss" : "bg-gain"}`} style={{ width: `${Math.min(1, ratio) * 100}%` }} />
-        <div className="absolute -top-1 h-4 w-0.5 rounded bg-white/70" style={{ left: `${target * 100}%` }} />
+        <div className="absolute -top-1 h-4 w-0.5 rounded bg-ink/60" style={{ left: `${target * 100}%` }} />
       </div>
     </div>
   );

@@ -19,15 +19,15 @@ export function BudgetWheel({ slices, income, spent }: { slices: Slice[]; income
             ))}
           </Pie>
           <Tooltip
-            contentStyle={{ background: "rgba(20,14,30,0.9)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 14, color: "#fff" }}
-            itemStyle={{ color: "#fff" }}
+            contentStyle={{ background: "#FFFFFF", border: "1px solid #E6E8EC", borderRadius: 6, color: "#0E1E3A", boxShadow: "0 8px 24px rgba(14,30,58,0.08)" }}
+            itemStyle={{ color: "#0E1E3A" }}
             formatter={(v, name) => [formatEuro(Number(v)), String(name)]}
           />
         </PieChart>
       </ResponsiveContainer>
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
         <span className="text-[13px] text-muted">Dépensé</span>
-        <span className="text-3xl font-bold tracking-tight">{formatEuro(spent)}</span>
+        <span className="font-serif text-3xl">{formatEuro(spent)}</span>
         <span className="text-[13px] text-muted">sur {formatEuro(income)}</span>
       </div>
     </div>

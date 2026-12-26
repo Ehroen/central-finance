@@ -68,7 +68,7 @@ export function CommuneSearch({ value, onChange }: Props) {
         onChange={(e) => onChange({ name: e.target.value })}
         onFocus={() => results.length > 0 && !value.commune && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
-        className="glass-input"
+        className="cf-input"
       />
       {value.commune ? (
         <span className="text-[13px] text-muted">
@@ -82,7 +82,7 @@ export function CommuneSearch({ value, onChange }: Props) {
         <span className="text-[13px] text-loss">{error}</span>
       ) : null}
       {open && results.length > 0 ? (
-        <ul id={`${id}-list`} role="listbox" className="absolute top-full z-20 mt-2 flex max-h-72 w-full flex-col overflow-y-auto rounded-2xl border border-white/15 bg-[#1a1026]/95 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+        <ul id={`${id}-list`} role="listbox" className="absolute top-full z-20 mt-2 flex max-h-72 w-full flex-col overflow-y-auto rounded-md border border-line bg-white p-1.5 shadow-[0_18px_50px_rgba(14,30,58,0.12)]">
           {results.map((c) => (
             <li key={c.code} role="none">
               <button
@@ -91,7 +91,7 @@ export function CommuneSearch({ value, onChange }: Props) {
                 aria-selected={false}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(c)}
-                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-white/10"
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2.5 text-left hover:bg-canvas"
               >
                 <span className="flex flex-col">
                   <span className="font-semibold">{c.name}</span>

@@ -42,9 +42,9 @@ export function Saisie() {
       </PageHeader>
       <Segmented label="Mois de la saisie" options={monthOptions} value={effectiveMonth} onChange={setMonth} />
       {accounts.length === 0 ? (
-        <div className="glass-panel flex flex-col items-start gap-3 p-7">
+        <div className="cf-card flex flex-col items-start gap-3 p-7">
           <p className="text-muted">Aucun compte pour l&apos;instant.</p>
-          <Link href="/comptes" className="glass-pill px-6 py-3 font-semibold">
+          <Link href="/comptes" className="cf-primary px-6 py-3 font-semibold">
             Ajouter un compte
           </Link>
         </div>
@@ -89,14 +89,14 @@ function SaisieForm({ accounts, month, scope }: { accounts: Account[]; month: st
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <div className="glass-panel flex flex-col gap-4 !rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="cf-card flex flex-col gap-4 !rounded-lg p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="glass-button" onClick={clearAll}>
+          <button type="button" className="cf-button" onClick={clearAll}>
             Vider toutes les sommes
           </button>
           <button
             type="button"
-            className="glass-button"
+            className="cf-button"
             onClick={() => {
               setSaved(null);
               setValues(Object.fromEntries(accounts.map((a) => [a.id, a.statements.find((s) => s.date === month)?.balance ?? balanceAt(a, before)])));
@@ -110,14 +110,14 @@ function SaisieForm({ accounts, month, scope }: { accounts: Account[]; month: st
             type="checkbox"
             checked={prefs.emptyEntry}
             onChange={(e) => setPrefs({ emptyEntry: e.target.checked })}
-            className="size-5 cursor-pointer accent-[#c084fc]"
+            className="size-5 cursor-pointer accent-[#0E1E3A]"
           />
           Toujours commencer avec des champs vides
         </label>
       </div>
       {groups.map((g) => (
-        <section key={g.category} aria-labelledby={`g-${g.category}`} className="glass-panel flex flex-col gap-1 p-5 sm:p-7">
-          <h2 id={`g-${g.category}`} className="mb-2 text-[17px] font-semibold">
+        <section key={g.category} aria-labelledby={`g-${g.category}`} className="cf-card flex flex-col gap-1 p-5 sm:p-7">
+          <h2 id={`g-${g.category}`} className="mb-2 font-serif text-[21px]">
             {CATEGORY_LABELS[g.category]}
           </h2>
           {g.items.map((a) => {
@@ -126,7 +126,7 @@ function SaisieForm({ accounts, month, scope }: { accounts: Account[]; month: st
             const diff = v === "" ? 0 : Number(v) - prev;
             const unusual = !MARKET.has(a.category) && a.category !== "courant" && prev !== 0 && Math.abs(diff / prev) > 0.2;
             return (
-              <div key={a.id} className="grid grid-cols-1 items-center gap-3 border-t border-white/10 py-3.5 first:border-t-0 sm:grid-cols-[1fr_auto_200px_auto]">
+              <div key={a.id} className="grid grid-cols-1 items-center gap-3 border-t border-line py-3.5 first:border-t-0 sm:grid-cols-[1fr_auto_200px_auto]">
                 <div className="flex flex-col">
                   <span className="font-semibold">{a.name}</span>
                   <span className="text-[13px] text-muted">
@@ -136,7 +136,7 @@ function SaisieForm({ accounts, month, scope }: { accounts: Account[]; month: st
                 </div>
                 <div className="flex flex-col text-[13px] sm:items-end">
                   <span className="text-muted">Mois précédent : {formatEuro(prev)}</span>
-                  {v === "" ? <span className="text-white/65">à saisir</span> : diff !== 0 ? <Delta value={diff} /> : <span className="text-white/65">inchangé</span>}
+                  {v === "" ? <span className="text-muted">à saisir</span> : diff !== 0 ? <Delta value={diff} /> : <span className="text-muted">inchangé</span>}
                   {unusual ? <span className="text-loss">Écart inhabituel, à vérifier</span> : null}
                 </div>
                 <MoneyInput
@@ -151,7 +151,7 @@ function SaisieForm({ accounts, month, scope }: { accounts: Account[]; month: st
                 />
                 <button
                   type="button"
-                  className="glass-button"
+                  className="cf-button"
                   onClick={() => {
                     setSaved(null);
                     setValues((s) => ({ ...s, [a.id]: prev }));
@@ -165,7 +165,7 @@ function SaisieForm({ accounts, month, scope }: { accounts: Account[]; month: st
         </section>
       ))}
 
-      <div className="glass-panel glass-bar sticky bottom-4 flex flex-wrap items-center justify-between gap-4 p-5">
+      <div className="cf-card cf-bar sticky bottom-4 flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="flex flex-col">
           <span className="text-sm text-muted">
             Variation sur {cap(formatMonthLong(month))} · {filled} sur {accounts.length} saisis
@@ -178,7 +178,7 @@ function SaisieForm({ accounts, month, scope }: { accounts: Account[]; month: st
               {saved.count} {saved.count > 1 ? "soldes enregistrés" : "solde enregistré"}
             </span>
           ) : null}
-          <button type="submit" className="glass-pill px-7 py-3.5 text-base font-semibold">
+          <button type="submit" className="cf-primary px-7 py-3.5 text-base font-semibold">
             Valider la saisie
           </button>
         </div>

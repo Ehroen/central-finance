@@ -39,8 +39,8 @@ export function Foyer() {
       </div>
 
       {isAdmin ? (
-        <section aria-labelledby="admin" className="glass-panel flex flex-col gap-5 p-7">
-          <h2 id="admin" className="text-[17px] font-semibold">
+        <section aria-labelledby="admin" className="cf-card flex flex-col gap-5 p-7">
+          <h2 id="admin" className="font-serif text-[21px]">
             Administration
           </h2>
           <form
@@ -54,9 +54,9 @@ export function Foyer() {
           >
             <label className="flex flex-col gap-1.5">
               <span className="text-[13px] text-muted">Nouveau membre</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom" className="glass-input sm:w-64" />
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Prénom" className="cf-input sm:w-64" />
             </label>
-            <button type="submit" className="glass-pill px-6 py-3 font-semibold">
+            <button type="submit" className="cf-primary px-6 py-3 font-semibold">
               Ajouter
             </button>
           </form>
@@ -65,13 +65,13 @@ export function Foyer() {
               Les données sont enregistrées dans ce navigateur uniquement, en attendant la base de données. Pense à exporter une sauvegarde de temps en temps.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="glass-button" onClick={exportData}>
+              <button type="button" className="cf-button" onClick={exportData}>
                 Exporter une sauvegarde
               </button>
               {confirmReset ? (
                 <button
                   type="button"
-                  className="glass-button !text-loss"
+                  className="cf-button !text-loss"
                   onClick={() => {
                     resetDemo();
                     setConfirmReset(false);
@@ -80,7 +80,7 @@ export function Foyer() {
                   Confirmer : tout remettre aux données de démonstration
                 </button>
               ) : (
-                <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirmReset(true)}>
+                <button type="button" className="cf-button" data-tone="danger" onClick={() => setConfirmReset(true)}>
                   Revenir aux données de démonstration
                 </button>
               )}
@@ -95,7 +95,7 @@ export function Foyer() {
 function MemberCard({ member, net }: { member: Member; net: number }) {
   const { updateMember } = useStore();
   return (
-    <section aria-labelledby={`m-${member.id}`} className="glass-panel flex flex-col gap-4 p-7">
+    <section aria-labelledby={`m-${member.id}`} className="cf-card flex flex-col gap-4 p-7">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id={`m-${member.id}`} className="text-xl font-semibold">
           {member.name}
@@ -108,7 +108,7 @@ function MemberCard({ member, net }: { member: Member; net: number }) {
         <MoneyInput label="Seuil du compte courant" value={member.idleThreshold} onChange={(v) => updateMember(member.id, { idleThreshold: v === "" ? 0 : Number(v) })} />
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Épargne de précaution</span>
-          <select value={member.emergencyMonths} onChange={(e) => updateMember(member.id, { emergencyMonths: Number(e.target.value) })} className="glass-input">
+          <select value={member.emergencyMonths} onChange={(e) => updateMember(member.id, { emergencyMonths: Number(e.target.value) })} className="cf-input">
             {[3, 4, 6, 9, 12].map((n) => (
               <option key={n} value={n}>
                 {n} mois de dépenses

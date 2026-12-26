@@ -8,8 +8,8 @@ import { useStore } from "@/lib/store";
 
 type Message = { role: "user" | "assistant"; content: string; error?: boolean };
 
-/** Fond presque opaque : la fenêtre flotte au-dessus des pages. */
-const SOLID = { background: "#100b1a" };
+/** Fond blanc opaque : la fenêtre flotte au-dessus des pages. */
+const SOLID = { background: "#FFFFFF" };
 
 const SUGGESTIONS = ["Combien j'ai en tout ?", "Mon Livret A est-il plein ?", "Où part mon argent ce mois-ci ?", "C'est quoi le LEP ?"];
 
@@ -72,7 +72,7 @@ export function AssistantPanel() {
   return (
     <>
       {dbStatus === "erreur" || dbError ? (
-        <div role="alert" style={SOLID} className="glass-panel fixed inset-x-4 top-4 z-40 mx-auto max-w-xl !rounded-2xl px-5 py-3 text-[14px] text-[var(--cf-loss)]">
+        <div role="alert" style={SOLID} className="cf-card fixed inset-x-4 top-4 z-40 mx-auto max-w-xl !rounded-md px-5 py-3 text-[14px] text-[var(--cf-loss)]">
           {dbStatus === "erreur" ? `La base de données locale ne répond pas (${dbError}). Les changements ne seront pas enregistrés.` : dbError}
         </div>
       ) : null}
@@ -82,19 +82,19 @@ export function AssistantPanel() {
           role="dialog"
           aria-labelledby={titleId}
           style={SOLID}
-          className="glass-panel fixed bottom-4 right-4 z-40 flex max-h-[min(680px,calc(100dvh-2rem))] w-[min(420px,calc(100vw-2rem))] flex-col !rounded-3xl"
+          className="cf-card fixed bottom-4 right-4 z-40 flex max-h-[min(680px,calc(100dvh-2rem))] w-[min(420px,calc(100vw-2rem))] flex-col !rounded-lg"
           onKeyDown={(e) => {
             if (e.key === "Escape") setOpen(false);
           }}
         >
-          <header className="flex items-start justify-between gap-3 border-b border-white/10 p-5 pb-4">
+          <header className="flex items-start justify-between gap-3 border-b border-line p-5 pb-4">
             <div>
-              <h2 id={titleId} className="text-[17px] font-semibold text-white">
+              <h2 id={titleId} className="font-serif text-[21px] text-ink">
                 Poser une question
               </h2>
-              <p className="text-[13px] text-white/65">L&apos;assistant lit les comptes de {me.name} pour répondre.</p>
+              <p className="text-[13px] text-muted">L&apos;assistant lit les comptes de {me.name} pour répondre.</p>
             </div>
-            <button type="button" className="glass-button !px-3 !py-1.5" onClick={() => setOpen(false)} aria-label="Fermer">
+            <button type="button" className="cf-button !px-3 !py-1.5" onClick={() => setOpen(false)} aria-label="Fermer">
               ✕
             </button>
           </header>
@@ -102,10 +102,10 @@ export function AssistantPanel() {
           <div ref={listRef} className="flex min-h-[180px] flex-1 flex-col gap-3 overflow-y-auto p-5" aria-live="polite">
             {messages.length === 0 ? (
               <div className="flex flex-col gap-3">
-                <p className="text-[14px] text-white/75">Bonjour {me.name} ! Pose ta question comme tu la dirais à voix haute. Par exemple :</p>
+                <p className="text-[14px] text-muted">Bonjour {me.name} ! Pose ta question comme tu la dirais à voix haute. Par exemple :</p>
                 <div className="flex flex-wrap gap-2">
                   {SUGGESTIONS.map((s) => (
-                    <button key={s} type="button" className="glass-button !py-1.5 text-[13px]" onClick={() => ask(s)}>
+                    <button key={s} type="button" className="cf-button !py-1.5 text-[13px]" onClick={() => ask(s)}>
                       {s}
                     </button>
                   ))}
@@ -117,22 +117,22 @@ export function AssistantPanel() {
                 key={i}
                 className={
                   m.role === "user"
-                    ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-[#f97316]/90 px-4 py-2.5 text-[15px] text-white"
-                    : `glass-tile max-w-[92%] self-start whitespace-pre-wrap !rounded-2xl !rounded-bl-md px-4 py-2.5 text-[15px] leading-relaxed ${m.error ? "text-[var(--cf-loss)]" : "text-white/90"}`
+                    ? "max-w-[85%] self-end rounded-md rounded-br-sm bg-navy px-4 py-2.5 text-[15px] text-white"
+                    : `cf-tile max-w-[92%] self-start whitespace-pre-wrap !rounded-md !rounded-bl-sm px-4 py-2.5 text-[15px] leading-relaxed ${m.error ? "text-[var(--cf-loss)]" : "text-ink"}`
                 }
               >
                 {m.content}
               </div>
             ))}
             {pending ? (
-              <div className="glass-tile self-start !rounded-2xl px-4 py-2.5 text-[14px] text-white/65" role="status">
+              <div className="cf-tile self-start !rounded-md px-4 py-2.5 text-[14px] text-muted" role="status">
                 L&apos;assistant regarde les comptes…
               </div>
             ) : null}
           </div>
 
           <form
-            className="flex items-end gap-2 border-t border-white/10 p-4"
+            className="flex items-end gap-2 border-t border-line p-4"
             onSubmit={(e) => {
               e.preventDefault();
               ask(input);
@@ -154,9 +154,9 @@ export function AssistantPanel() {
                 }
               }}
               placeholder="Ex. : combien me reste-t-il ce mois-ci ?"
-              className="glass-input resize-none"
+              className="cf-input resize-none"
             />
-            <button type="submit" className="glass-pill shrink-0 px-5 py-3 font-semibold disabled:opacity-50" disabled={pending || !input.trim()}>
+            <button type="submit" className="cf-primary shrink-0 px-5 py-3 font-semibold disabled:opacity-50" disabled={pending || !input.trim()}>
               Envoyer
             </button>
           </form>

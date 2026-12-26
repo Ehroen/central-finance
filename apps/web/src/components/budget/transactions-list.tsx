@@ -44,9 +44,9 @@ export function TransactionsList({ month }: { month: string }) {
   };
 
   return (
-    <section aria-labelledby="mvts" className="glass-panel flex flex-col gap-4 p-5 sm:p-7">
+    <section aria-labelledby="mvts" className="cf-card flex flex-col gap-4 p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="mvts" className="text-[17px] font-semibold">
+        <h2 id="mvts" className="font-serif text-[21px]">
           Mouvements du mois
         </h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -61,12 +61,12 @@ export function TransactionsList({ month }: { month: string }) {
             value={kind}
             onChange={setKind}
           />
-          <button type="button" className="glass-button" onClick={exportCsv}>
+          <button type="button" className="cf-button" onClick={exportCsv}>
             Exporter (CSV)
           </button>
         </div>
       </div>
-      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un libellé, une catégorie…" aria-label="Rechercher un mouvement" className="glass-input" />
+      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un libellé, une catégorie…" aria-label="Rechercher un mouvement" className="cf-input" />
       {list.length === 0 ? (
         <p className="text-sm text-muted">
           {query || kind !== "tout" ? "Aucun mouvement ne correspond." : "Aucun mouvement détaillé ce mois-ci. Ajoute-les au fil de l'eau, ou saisis seulement des totaux par catégorie plus haut."}
@@ -76,7 +76,7 @@ export function TransactionsList({ month }: { month: string }) {
           {(all || query ? list : list.slice(0, 8)).map((t) => {
             const canDelete = isAdmin || t.memberId === me.id;
             return (
-              <li key={t.id} className="flex items-center gap-3 border-t border-white/10 py-3 first:border-t-0">
+              <li key={t.id} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
                 <span className="w-14 shrink-0 text-[13px] text-muted">{day.format(new Date(t.date))}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-semibold">{t.label}</span>
@@ -90,7 +90,7 @@ export function TransactionsList({ month }: { month: string }) {
                   {euro2.format(t.amount)}
                 </span>
                 {canDelete ? (
-                  <button type="button" className="glass-button !px-3 !py-1.5 text-[13px]" data-tone="danger" onClick={() => deleteTransaction(t.id)} aria-label={`Supprimer ${t.label}`}>
+                  <button type="button" className="cf-button !px-3 !py-1.5 text-[13px]" data-tone="danger" onClick={() => deleteTransaction(t.id)} aria-label={`Supprimer ${t.label}`}>
                     Retirer
                   </button>
                 ) : null}
@@ -100,7 +100,7 @@ export function TransactionsList({ month }: { month: string }) {
         </ul>
       )}
       {list.length > 8 && !query ? (
-        <button type="button" className="glass-button self-start" onClick={() => setAll((x) => !x)} aria-expanded={all}>
+        <button type="button" className="cf-button self-start" onClick={() => setAll((x) => !x)} aria-expanded={all}>
           {all ? "Réduire" : `Voir les ${list.length} mouvements`}
         </button>
       ) : null}

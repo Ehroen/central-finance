@@ -7,7 +7,7 @@ export function DataGate({ children }: { children: React.ReactNode }) {
   const { dbStatus } = useStore();
   if (dbStatus === "chargement") {
     return (
-      <p role="status" className="on-aurora py-24 text-center text-[15px] text-white/65">
+      <p role="status" className="py-24 text-center text-[15px] text-muted">
         Chargement des comptes…
       </p>
     );

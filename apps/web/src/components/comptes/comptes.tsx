@@ -28,14 +28,14 @@ export function Comptes() {
       <PatrimoineNav />
       <PageHeader title="Comptes" subtitle={`${accounts.length} comptes · soldes au ${formatMonthLong(month)}`}>
         <ScopePicker />
-        <button type="button" className="glass-pill px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>
+        <button type="button" className="cf-primary px-6 py-3 font-semibold" onClick={() => setAdding((x) => !x)} aria-expanded={adding}>
           Ajouter un compte
         </button>
       </PageHeader>
 
       {adding ? (
-        <section aria-label="Nouveau compte" className="glass-panel p-7">
-          <h2 className="mb-4 text-[17px] font-semibold">Nouveau compte</h2>
+        <section aria-label="Nouveau compte" className="cf-card p-7">
+          <h2 className="mb-4 font-serif text-[21px]">Nouveau compte</h2>
           <AccountForm month={month} onDone={() => setAdding(false)} />
           <p className="mt-4 text-[13px] text-muted">
             Pour un bien immobilier, passe par la page <Link href="/immobilier" className="underline">Immobilier</Link> : elle estime sa valeur.
@@ -46,9 +46,9 @@ export function Comptes() {
       {groups.map((g) => {
         const total = g.items.reduce((s, a) => s + valueAt(a, scope, month), 0);
         return (
-          <section key={g.category} aria-labelledby={`c-${g.category}`} className="glass-panel flex flex-col p-5 sm:p-7">
+          <section key={g.category} aria-labelledby={`c-${g.category}`} className="cf-card flex flex-col p-5 sm:p-7">
             <div className="mb-2 flex items-baseline justify-between gap-3">
-              <h2 id={`c-${g.category}`} className="text-[17px] font-semibold">
+              <h2 id={`c-${g.category}`} className="font-serif text-[21px]">
                 {CATEGORY_LABELS[g.category]}
               </h2>
               <span className={`font-semibold ${total < 0 ? "text-loss" : ""}`}>{formatEuro(Math.round(total))}</span>
@@ -58,7 +58,7 @@ export function Comptes() {
               const delta = now - valueAt(a, scope, prev);
               const open = openId === a.id;
               return (
-                <div key={a.id} className="border-t border-white/10 first-of-type:border-t-0">
+                <div key={a.id} className="border-t border-line first-of-type:border-t-0">
                   <button
                     type="button"
                     aria-expanded={open}
@@ -82,7 +82,7 @@ export function Comptes() {
               );
             })}
             {g.category === "immobilier" ? (
-              <Link href="/immobilier" className="glass-button mt-2 self-start">
+              <Link href="/immobilier" className="cf-button mt-2 self-start">
                 Gérer les biens et leur estimation
               </Link>
             ) : null}
@@ -103,7 +103,7 @@ function AccountDetail({ account, month, onClose }: { account: Account; month: s
   const fill = regulated ? Math.min(1, balanceAt(account, month) / regulated.ceiling) : null;
 
   return (
-    <div className="mb-4 flex flex-col gap-4 rounded-3xl bg-white/[0.03] p-4 sm:p-5">
+    <div className="mb-4 flex flex-col gap-4 rounded-lg bg-canvas p-4 sm:p-5">
       {editing ? (
         <AccountForm account={account} month={month} onDone={() => setEditing(false)} />
       ) : (
@@ -118,7 +118,7 @@ function AccountDetail({ account, month, onClose }: { account: Account; month: s
                   {formatEuro(balanceAt(account, month))} sur {formatEuro(regulated.ceiling)}
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`Plafond rempli à ${Math.round(fill * 100)} %`}>
+              <div className="h-2 overflow-hidden rounded-full bg-track" role="img" aria-label={`Plafond rempli à ${Math.round(fill * 100)} %`}>
                 <div className="h-full rounded-full bg-gain" style={{ width: `${fill * 100}%` }} />
               </div>
             </div>
@@ -130,7 +130,7 @@ function AccountDetail({ account, month, onClose }: { account: Account; month: s
               .reverse()
               .slice(0, 4)
               .map((s) => (
-                <div key={s.date} className="flex justify-between border-t border-white/5 py-1.5 first:border-t-0">
+                <div key={s.date} className="flex justify-between border-t border-line py-1.5 first:border-t-0">
                   <span className="text-muted">{formatMonthLong(s.date)}</span>
                   <span>{formatEuro(s.balance)}</span>
                 </div>
@@ -138,16 +138,16 @@ function AccountDetail({ account, month, onClose }: { account: Account; month: s
           </div>
           {canEdit ? (
             <div className="flex flex-wrap gap-2">
-              <Link href="/saisir" className="glass-button">
+              <Link href="/saisir" className="cf-button">
                 Saisir un solde
               </Link>
-              <button type="button" className="glass-button" onClick={() => setEditing(true)}>
+              <button type="button" className="cf-button" onClick={() => setEditing(true)}>
                 Modifier
               </button>
               {confirm ? (
                 <button
                   type="button"
-                  className="glass-button !text-loss"
+                  className="cf-button !text-loss"
                   onClick={() => {
                     deleteAccount(account.id);
                     onClose();
@@ -156,7 +156,7 @@ function AccountDetail({ account, month, onClose }: { account: Account; month: s
                   Confirmer la suppression
                 </button>
               ) : (
-                <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirm(true)}>
+                <button type="button" className="cf-button" data-tone="danger" onClick={() => setConfirm(true)}>
                   Supprimer
                 </button>
               )}

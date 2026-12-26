@@ -16,8 +16,8 @@ export function Cashflow({ month, months }: { month: string; months: string[] })
   const rate = f.income > 0 ? f.rest / f.income : 0;
 
   return (
-    <section aria-labelledby="flux" className="glass-panel flex flex-col gap-5 p-5 sm:p-7">
-      <h2 id="flux" className="text-[17px] font-semibold">
+    <section aria-labelledby="flux" className="cf-card flex flex-col gap-5 p-5 sm:p-7">
+      <h2 id="flux" className="font-serif text-[21px]">
         Flux de {formatMonthLong(month)}
       </h2>
       <div className="grid grid-cols-3 gap-3">
@@ -36,21 +36,21 @@ export function Cashflow({ month, months }: { month: string; months: string[] })
             <span className="size-2.5 rounded-full bg-gain" /> Entrées
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full bg-[#c084fc]" /> Dépenses
+            <span className="size-2.5 rounded-full bg-navy" /> Dépenses
           </span>
         </div>
         <div className="h-[150px]" role="img" aria-label="Entrées et dépenses des 6 derniers mois">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={history} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barGap={3}>
-              <XAxis dataKey="date" tickFormatter={formatMonthShort} tick={{ fill: "rgba(255,255,255,0.7)", fontSize: 12 }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="date" tickFormatter={formatMonthShort} tick={{ fill: "#5B6576", fontSize: 12 }} axisLine={false} tickLine={false} />
               <Tooltip
-                cursor={{ fill: "rgba(255,255,255,0.05)" }}
-                contentStyle={{ background: "rgba(20,14,30,0.95)", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 14, color: "#fff" }}
+                cursor={{ fill: "rgba(14,30,58,0.04)" }}
+                contentStyle={{ background: "#FFFFFF", border: "1px solid #E6E8EC", borderRadius: 6, color: "#0E1E3A", boxShadow: "0 8px 24px rgba(14,30,58,0.08)" }}
                 labelFormatter={(d) => formatMonthLong(String(d))}
                 formatter={(v, n) => [v === null ? "non saisi" : formatEuro(Number(v)), n === "revenus" ? "Entrées" : "Dépenses"]}
               />
-              <Bar dataKey="revenus" radius={[5, 5, 5, 5]} fill="#3ddc97" fillOpacity={0.85} />
-              <Bar dataKey="depenses" radius={[5, 5, 5, 5]} fill="#c084fc" />
+              <Bar dataKey="revenus" radius={[5, 5, 5, 5]} fill="#1F6B4A" />
+              <Bar dataKey="depenses" radius={[5, 5, 5, 5]} fill="#0E1E3A" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -61,9 +61,9 @@ export function Cashflow({ month, months }: { month: string; months: string[] })
 
 function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "gain" | "loss" }) {
   return (
-    <div className="glass-tile flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
+    <div className="cf-tile flex min-w-0 flex-col gap-1 p-3.5 sm:p-4">
       <span className="text-[13px] text-muted">{label}</span>
-      <span className={`text-base font-bold tracking-[-0.02em] sm:text-2xl ${tone === "gain" ? "text-gain" : tone === "loss" ? "text-loss" : ""}`}>{value}</span>
+      <span className={`font-serif text-lg sm:text-2xl ${tone === "gain" ? "text-gain" : tone === "loss" ? "text-loss" : ""}`}>{value}</span>
       {hint ? <span className="text-[12px] leading-snug text-muted sm:text-[13px]">{hint}</span> : null}
     </div>
   );

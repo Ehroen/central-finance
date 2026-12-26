@@ -42,9 +42,9 @@ export function QuickAdd({ month }: { month: string }) {
   };
 
   return (
-    <section aria-labelledby="ajout" className="glass-panel flex flex-col gap-4 p-5 sm:p-6">
+    <section aria-labelledby="ajout" className="cf-card flex flex-col gap-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="ajout" className="text-[17px] font-semibold">
+        <h2 id="ajout" className="font-serif text-[21px]">
           Ajouter un mouvement
         </h2>
         <Segmented
@@ -62,7 +62,7 @@ export function QuickAdd({ month }: { month: string }) {
         <MoneyInput label="Montant" value={amount} onChange={(v) => (setAmount(v), setDone(null))} placeholder="0" />
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Catégorie</span>
-          <select value={category} onChange={(e) => setCategory(e.target.value as Transaction["category"])} className="glass-input">
+          <select value={category} onChange={(e) => setCategory(e.target.value as Transaction["category"])} className="cf-input">
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
@@ -72,19 +72,19 @@ export function QuickAdd({ month }: { month: string }) {
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Libellé (facultatif)</span>
-          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={type === "depense" ? "Carrefour, plein d'essence…" : "Salaire, prime…"} className="glass-input" />
+          <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={type === "depense" ? "Carrefour, plein d'essence…" : "Salaire, prime…"} className="cf-input" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">Date</span>
-          <input type="date" value={date || defaultDate} onChange={(e) => setDate(e.target.value)} className="glass-input" />
+          <input type="date" value={date || defaultDate} onChange={(e) => setDate(e.target.value)} className="cf-input" />
         </label>
-        <button type="submit" className="glass-pill h-[46px] px-6 font-semibold">
+        <button type="submit" className="cf-primary h-[46px] px-6 font-semibold">
           Ajouter
         </button>
         {isAdmin && scope === null ? (
           <label className="flex items-center gap-2 text-[13px] text-muted sm:col-span-2 lg:col-span-5">
             Pour
-            <select value={who} onChange={(e) => setMemberId(e.target.value)} className="glass-input !w-auto !py-1.5 text-sm">
+            <select value={who} onChange={(e) => setMemberId(e.target.value)} className="cf-input !w-auto !py-1.5 text-sm">
               {data.members.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}

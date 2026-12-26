@@ -21,20 +21,20 @@ export function Envelopes({ month }: { month: string }) {
   const max = Math.max(1, ...BUDGET_CATEGORIES.map((c) => Math.max(spent[c.id] ?? 0, targets[c.id] ?? 0)));
 
   return (
-    <section aria-labelledby="enveloppes" className="glass-panel flex flex-col gap-4 p-5 sm:p-7">
+    <section aria-labelledby="enveloppes" className="cf-card flex flex-col gap-4 p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h2 id="enveloppes" className="text-[17px] font-semibold">
+          <h2 id="enveloppes" className="font-serif text-[21px]">
             Dépenses par catégorie
           </h2>
           <p className="text-[13px] text-muted">{canEdit ? "Touche une catégorie pour saisir un total ou fixer un plafond." : "Choisis un membre pour saisir des totaux ou fixer des plafonds."}</p>
         </div>
         {canEdit ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="glass-button" onClick={() => scope && clearBudget(scope, month)}>
+            <button type="button" className="cf-button" onClick={() => scope && clearBudget(scope, month)}>
               Remettre à zéro
             </button>
-            <button type="button" className="glass-button" onClick={() => scope && copyBudget(scope, previousMonth(month), month)}>
+            <button type="button" className="cf-button" onClick={() => scope && copyBudget(scope, previousMonth(month), month)}>
               Reprendre {formatMonthLong(previousMonth(month))}
             </button>
           </div>
@@ -48,7 +48,7 @@ export function Envelopes({ month }: { month: string }) {
           const count = detail.filter((t) => t.category === c.id).length;
           const isOpen = open === c.id;
           return (
-            <li key={c.id} className="border-t border-white/10 first:border-t-0">
+            <li key={c.id} className="border-t border-line first:border-t-0">
               <button
                 type="button"
                 disabled={!canEdit}
@@ -67,17 +67,17 @@ export function Envelopes({ month }: { month: string }) {
                     {cap !== undefined ? <span className="text-muted"> / {formatEuro(cap)}</span> : null}
                   </span>
                 </span>
-                <span className="relative h-2 rounded-full bg-white/10" role="img" aria-label={`${c.label} : ${formatEuro(Math.round(value))}${cap !== undefined ? ` sur un plafond de ${formatEuro(cap)}` : ""}`}>
+                <span className="relative h-2 rounded-full bg-track" role="img" aria-label={`${c.label} : ${formatEuro(Math.round(value))}${cap !== undefined ? ` sur un plafond de ${formatEuro(cap)}` : ""}`}>
                   <span
                     className={`absolute inset-y-0 left-0 rounded-full ${over ? "bg-loss" : ""}`}
                     style={{ width: `${(value / max) * 100}%`, background: over ? undefined : c.color }}
                   />
-                  {cap !== undefined ? <span className="absolute -top-1 h-4 w-0.5 rounded bg-white/80" style={{ left: `${(cap / max) * 100}%` }} /> : null}
+                  {cap !== undefined ? <span className="absolute -top-1 h-4 w-0.5 rounded bg-ink/60" style={{ left: `${(cap / max) * 100}%` }} /> : null}
                 </span>
                 {over ? <span className="text-[13px] text-loss">Plafond dépassé de {formatEuro(Math.round(value - cap))}</span> : null}
               </button>
               {isOpen && scope ? (
-                <div className="mb-3 grid gap-3 rounded-2xl bg-white/[0.04] p-4 sm:grid-cols-2">
+                <div className="mb-3 grid gap-3 rounded-md bg-canvas p-4 sm:grid-cols-2">
                   <MoneyInput
                     label={`Total saisi pour ${formatMonthLong(month)}${count > 0 ? " (en plus des mouvements)" : ""}`}
                     value={manual[c.id] ?? ""}
