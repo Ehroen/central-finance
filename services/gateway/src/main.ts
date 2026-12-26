@@ -23,7 +23,7 @@ async function roleOf(memberId: string): Promise<"admin" | "membre"> {
   return role;
 }
 
-await startService({
+export const app = await startService({
   name: "gateway",
   port: SERVICES.gateway,
   requireInternalToken: false,

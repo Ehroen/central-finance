@@ -99,8 +99,8 @@ export async function startService({ name, port, requireInternalToken = true, ro
   await routes(app);
 
   const host = process.env.CF_HOST ?? "127.0.0.1";
-  await app.listen({ port: Number(process.env.PORT ?? port), host });
-  console.log(`[${name}] prêt sur http://${host}:${port}`);
+  const address = await app.listen({ port: Number(process.env.PORT ?? port), host });
+  console.log(`[${name}] prêt sur ${address}`);
   return app;
 }
 
