@@ -45,3 +45,8 @@ next-env.d.ts
 
 # base de données locale (SQLite)
 /data/
+
+# tests de bout en bout (Playwright)
+/tests/e2e/.data/
+/test-results/
+/playwright-report/
