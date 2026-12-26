@@ -10,9 +10,9 @@ import { budgetAmounts, cashflow, goalProgress, goalsOf, incomeFor, split, subsc
 import { insights } from "@cf/domain/insights";
 import { accountsFor, balanceAt, byCategory, latestMonth, memberLines, previousMonth, shareOf, totals, type Scope } from "@cf/domain/portfolio";
 import { REGULATED, RATES_AS_OF } from "@cf/domain/regulated-rates";
-import { BUDGET_CATEGORIES, CATEGORY_LABELS, categoryLabel, monthlyCost, type Data, type Member } from "@cf/domain/types";
+import { BUDGET_CATEGORIES, CATEGORY_LABELS, categoryLabel, monthlyCost, type BudgetData, type Data, type Member } from "@cf/domain/types";
 import { callService } from "@cf/service-kit";
-import { db, loadSlice } from "./db";
+import { db } from "./db";
 
 export const ASSISTANT_MODEL = "claude-opus-5-5";
 
@@ -289,13 +289,13 @@ ${isAdmin ? "" : `- ${asker.name} ne peut pas consulter les comptes des autres m
 
 /** Pose une question à l'assistant au nom d'un membre, avec l'historique de la conversation. */
 export async function askAssistant(memberId: string, messages: ChatMessage[]): Promise<AssistantReply> {
-  // Les comptes viennent du service patrimoine, les membres du service identite ; le reste de la base du noyau.
-  const [{ accounts }, { members }] = await Promise.all([
+  // Les comptes viennent du service patrimoine, les membres du service identite, le reste du service budget.
+  const [{ accounts }, { members }, { targets, ...budget }] = await Promise.all([
     callService<{ accounts: Data["accounts"] }>("patrimoine", "/internal/accounts"),
     callService<{ members: Member[] }>("identite", "/internal/members"),
+    callService<BudgetData>("budget", "/internal/budget"),
   ]);
-  const { targets, ...slice } = loadSlice();
-  const data: Data = { ...slice, accounts, members: members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) };
+  const data: Data = { ...budget, accounts, members: members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) };
   const asker = data.members.find((m) => m.id === memberId);
   if (!asker) throw new AssistantError("Membre inconnu.", 400);
   const history = messages.filter((m) => m.content.trim()).slice(-12);

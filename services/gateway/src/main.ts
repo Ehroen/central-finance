@@ -6,7 +6,7 @@
 import { HttpError, INTERNAL_TOKEN, SERVICES, SESSION_COOKIE, callService, serviceUrl, startService, type ServiceName } from "@cf/service-kit";
 
 /** Services joignables depuis le site. */
-const ROUTED: ServiceName[] = ["identite", "patrimoine", "noyau"];
+const ROUTED: ServiceName[] = ["identite", "patrimoine", "budget", "noyau"];
 
 /** Les seules routes ouvertes sans session (avec /api/health). */
 const PUBLIC = new Set(["GET identite/setup", "POST identite/setup", "POST identite/login"]);

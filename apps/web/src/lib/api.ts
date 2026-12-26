@@ -3,7 +3,7 @@
 
 import type { Action } from "@cf/domain/actions";
 
-export type ServiceName = "identite" | "patrimoine" | "noyau";
+export type ServiceName = "identite" | "patrimoine" | "budget" | "noyau";
 
 /** Le compte de connexion de la personne connectée. */
 export type MyLogin = { memberId: string; email: string; mustChangePassword: boolean; household: "a-choisir" | "pret" };
@@ -51,20 +51,18 @@ function servicesFor(action: Action): ServiceName[] {
     case "saveStatements":
     case "addAccount":
     case "updateAccount":
+    case "deleteAccount": // patrimoine prévient lui-même budget, qui détache les objectifs liés
       return ["patrimoine"];
     case "updateMember":
     case "addMember":
       return ["identite"];
-    case "deleteAccount":
-      // Le noyau détache aussi les objectifs liés au compte.
-      return ["patrimoine", "noyau"];
     case "resetDemo":
     case "startEmpty":
     case "importData":
       // identite en dernier : si un service échoue avant, le choix reste à refaire.
-      return ["patrimoine", "noyau", "identite"];
+      return ["patrimoine", "budget", "identite"];
     default:
-      return ["noyau"];
+      return ["budget"];
   }
 }
 

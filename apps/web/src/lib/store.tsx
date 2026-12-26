@@ -3,13 +3,13 @@
 // Données de Central Finance, côté navigateur.
 // Le site ne parle qu'à la passerelle (/api/<service>/…). Chaque service renvoie sa
 // part des données, limitée à ce que la personne connectée a le droit de voir :
-// identite les membres, patrimoine les comptes, le noyau le reste. Chaque modification
+// identite les membres, patrimoine les comptes, budget le reste. Chaque modification
 // est appliquée tout de suite à l'écran puis envoyée au(x) service(s) concerné(s).
 // Seules les préférences d'affichage restent dans le navigateur.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { EMPTY_DATA, applyAction, newId, type Action } from "@cf/domain/actions";
-import type { Account, BudgetCategory, Data, Goal, Member, Subscription, Transaction } from "@cf/domain/types";
+import type { Account, BudgetCategory, BudgetData, Data, Goal, Member, Subscription, Transaction } from "@cf/domain/types";
 import type { Scope } from "@cf/domain/portfolio";
 import { LOGIN_PAGE, api, apiFetch, goTo, postAction, type MyLogin } from "./api";
 
@@ -79,16 +79,15 @@ async function fetchAll(): Promise<Loaded> {
   const login = await api<MyLogin>("identite/me");
   // Mot de passe provisoire à changer, ou foyer à choisir : la suite se passe là-bas.
   if (login.mustChangePassword || login.household === "a-choisir") return goTo(LOGIN_PAGE);
-  const [identite, noyau, patrimoine] = await Promise.all([
+  const [identite, { targets, ...budget }, patrimoine] = await Promise.all([
     api<{ members: Member[]; logins: Login[] }>("identite/members"),
-    api<Omit<Data, "members" | "accounts"> & { targets: Record<string, Member["budgetTargets"]> }>("noyau/snapshot"),
+    api<BudgetData>("budget/snapshot"),
     api<{ accounts: Account[] }>("patrimoine/snapshot"),
   ]);
-  const { targets, ...rest } = noyau;
   return {
     meId: login.memberId,
     logins: identite.logins,
-    data: { ...rest, accounts: patrimoine.accounts, members: identite.members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) },
+    data: { ...budget, accounts: patrimoine.accounts, members: identite.members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) },
   };
 }
 

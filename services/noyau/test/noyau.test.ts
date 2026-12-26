@@ -1,110 +1,19 @@
-// Tests du noyau sans HTTP : base en mémoire, droits, recherche, prix immobiliers.
+// Tests du noyau sans HTTP : reprise de l'ancienne base, recherche, prix immobiliers.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Action } from "@cf/domain/actions";
-import { SEED_DATA } from "@cf/domain/seed";
 import Database from "better-sqlite3";
 import { MIGRATIONS } from "../src/migrations";
 
 // La base est ouverte au premier appel : on choisit la mémoire avant de charger le module.
 process.env.CENTRAL_FINANCE_DB = ":memory:";
-const { getMeta, loadLegacyAccounts, loadLegacyMembers, loadSlice, runAction } = await import("../src/db");
-const { assertCanWrite, visibleSlice } = await import("../src/domain");
+const { getMeta, loadLegacyAccounts, loadLegacyBudget, loadLegacyMembers } = await import("../src/db");
 const { parseSynthese } = await import("../src/dvf");
 const { searchKnowledge } = await import("../src/assistant");
 
-const admin = { memberId: "matthieu", role: "admin" as const };
-const anne = { memberId: "anne", role: "membre" as const };
-const plain = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
-const byId = <T extends { id: string }>(list: T[]) => [...list].sort((a, b) => a.id.localeCompare(b.id));
-
-test("premier lancement : aucune donnée", () => {
-  assert.deepEqual(loadSlice(), { targets: {}, budgets: [], subscriptions: [], transactions: [], goals: [] });
+test("premier lancement : rien à reprendre", () => {
+  assert.deepEqual(loadLegacyBudget(), { targets: {}, budgets: [], subscriptions: [], transactions: [], goals: [] });
   assert.deepEqual([loadLegacyAccounts(), loadLegacyMembers()], [[], []]);
   assert.notEqual(getMeta("demo"), "1");
-});
-
-test("données de démonstration, relues à l'identique", () => {
-  runAction({ type: "resetDemo" });
-  const d = loadSlice();
-  assert.equal(getMeta("demo"), "1");
-  assert.deepEqual(d.targets, { matthieu: SEED_DATA.members[0].budgetTargets, anne: SEED_DATA.members[1].budgetTargets });
-  assert.deepEqual(plain(byId(d.transactions)), plain(byId(SEED_DATA.transactions)));
-  assert.deepEqual(plain(byId(d.subscriptions)), plain(byId(SEED_DATA.subscriptions)));
-  assert.deepEqual(plain(byId(d.goals)), plain(byId(SEED_DATA.goals)));
-  assert.equal(d.budgets.length, SEED_DATA.budgets.length);
-});
-
-test("un membre ne voit que ses données", () => {
-  const seen = visibleSlice(loadSlice(), anne);
-  for (const list of [seen.budgets, seen.transactions, seen.subscriptions, seen.goals]) {
-    assert.ok(list.length > 0 && list.every((x) => x.memberId === "anne"));
-  }
-  assert.deepEqual(Object.keys(seen.targets), ["anne"]);
-  assert.equal(visibleSlice(loadSlice(), admin).transactions.length, SEED_DATA.transactions.length);
-});
-
-const movement = { id: "x", date: "2026-12-20", amount: 5, type: "depense" as const, category: "autres" as const, label: "Test" };
-const goal = { id: "objectif-x", name: "Test", target: 100, saved: 0 };
-const sub = { id: "abo-x", name: "Test", amount: 5, frequency: "mensuel" as const, category: "autre" as const };
-
-test("un membre ne modifie pas les données d'un autre", () => {
-  const refused: Action[] = [
-    { type: "setBudgetAmount", memberId: "matthieu", month: "2026-12-01", category: "autres", amount: 1 },
-    { type: "copyBudget", memberId: "matthieu", fromMonth: "2026-11-01", toMonth: "2026-12-01" },
-    { type: "clearBudget", memberId: "matthieu", month: "2026-11-01" },
-    { type: "setBudgetTarget", memberId: "matthieu", category: "autres", amount: 1 },
-    { type: "saveSubscription", sub: { ...sub, memberId: "matthieu" } },
-    // Reprendre l'abonnement d'un autre en le mettant à son nom.
-    { type: "saveSubscription", sub: { ...sub, id: "s1", memberId: "anne" } },
-    { type: "deleteSubscription", id: "s1" },
-    { type: "addTransaction", transaction: { ...movement, memberId: "matthieu" } },
-    { type: "deleteTransaction", id: "t1" },
-    { type: "saveGoal", goal: { ...goal, memberId: "matthieu" } },
-    { type: "saveGoal", goal: { ...goal, id: "g1", memberId: "anne" } },
-    { type: "deleteGoal", id: "g1" },
-    { type: "resetDemo" },
-    { type: "startEmpty", memberId: "anne" },
-    { type: "importData", data: SEED_DATA },
-  ];
-  for (const action of refused) {
-    assert.throws(() => assertCanWrite(loadSlice(), anne, action), { status: 403 }, JSON.stringify(action).slice(0, 80));
-    assert.doesNotThrow(() => assertCanWrite(loadSlice(), admin, action));
-  }
-  const allowed: Action[] = [
-    { type: "addTransaction", transaction: { ...movement, memberId: "anne" } },
-    { type: "saveGoal", goal: { ...goal, memberId: "anne" } },
-    { type: "deleteSubscription", id: "s9" },
-  ];
-  for (const action of allowed) assert.doesNotThrow(() => assertCanWrite(loadSlice(), anne, action));
-  assert.throws(() => assertCanWrite(loadSlice(), admin, { type: "updateAccount", accountId: "rp", patch: {} }), { status: 400 });
-});
-
-test("une action refusée n'écrit rien", () => {
-  const before = plain(loadSlice());
-  assert.throws(() => runAction({ type: "deleteGoal", id: "g1" }, (d) => assertCanWrite(d, anne, { type: "deleteGoal", id: "g1" })));
-  assert.deepEqual(plain(loadSlice()), before);
-});
-
-test("les modifications sont enregistrées et relues", () => {
-  runAction({ type: "addTransaction", transaction: { ...movement, memberId: "anne" } });
-  runAction({ type: "setBudgetTarget", memberId: "henri", category: "loisirs", amount: 80 });
-  runAction({ type: "saveSubscription", sub: { ...sub, memberId: "anne", day: 3 } });
-  const d = loadSlice();
-  assert.deepEqual(d.transactions.find((t) => t.id === "x"), { ...movement, memberId: "anne" });
-  assert.deepEqual(d.targets.henri, { loisirs: 80 });
-  assert.deepEqual(d.targets.anne, SEED_DATA.members[1].budgetTargets, "les plafonds des autres restent");
-  runAction({ type: "setBudgetTarget", memberId: "henri", category: "loisirs", amount: null });
-  assert.equal(loadSlice().targets.henri, undefined);
-  assert.equal(d.subscriptions.find((s) => s.id === "abo-x")!.day, 3);
-  assert.equal(getMeta("demo"), "0");
-});
-
-test("un objectif peut suivre un compte du service patrimoine", () => {
-  runAction({ type: "saveGoal", goal: { ...goal, memberId: "anne", accountId: "la-anne" } });
-  assert.equal(loadSlice().goals.find((g) => g.id === "objectif-x")!.accountId, "la-anne");
-  runAction({ type: "deleteAccount", accountId: "la-anne" });
-  assert.equal(loadSlice().goals.find((g) => g.id === "objectif-x")!.accountId, undefined);
 });
 
 test("migrations : une base existante garde tout", () => {
@@ -126,18 +35,19 @@ test("migrations : une base existante garde tout", () => {
   assert.deepEqual(dump(), before);
   assert.deepEqual(old.pragma("foreign_key_check"), []);
   assert.deepEqual(loadLegacyMembers(old).map((m) => [m.id, m.role, m.monthlyIncome]).sort(), [["anne", "membre", 3600], ["matthieu", "admin", 4321]]);
-});
-
-test("retour aux données de démonstration", () => {
-  runAction({ type: "resetDemo" });
-  assert.equal(getMeta("demo"), "1");
-  assert.equal(loadSlice().transactions.length, SEED_DATA.transactions.length);
-});
-
-test("foyer vide : tout est effacé", () => {
-  runAction({ type: "startEmpty", memberId: "matthieu" });
-  assert.deepEqual(loadSlice(), { targets: {}, budgets: [], subscriptions: [], transactions: [], goals: [] });
-  assert.equal(getMeta("demo"), "0");
+  assert.deepEqual(JSON.parse(JSON.stringify(loadLegacyBudget(old))), {
+    targets: { anne: { loisirs: 80 } },
+    budgets: [{ memberId: "anne", month: "2026-12-01", amounts: { loisirs: 12.5 } }],
+    subscriptions: [{ id: "s1", memberId: "anne", name: "Yoga", amount: 45, frequency: "mensuel", category: "sport" }],
+    transactions: [
+      { id: "t2", memberId: "anne", date: "2026-12-03", amount: 5, type: "depense", category: "autres", label: "B" },
+      { id: "t1", memberId: "anne", date: "2026-12-03", amount: 6, type: "revenu", category: "prime", label: "A" },
+    ],
+    goals: [
+      { id: "g1", memberId: "anne", name: "Cuisine", target: 12000, saved: 4800, accountId: "c1", deadline: "2027-09-01" },
+      { id: "g2", memberId: "anne", name: "Vélo", target: 900, saved: 0 },
+    ],
+  });
 });
 
 test("fiches d'aide : recherche sans accents, mots courants ignorés", () => {

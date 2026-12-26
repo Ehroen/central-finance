@@ -42,6 +42,7 @@ async function fakeService(): Promise<string> {
 before(async () => {
   process.env.CF_IDENTITE_URL = await fakeService();
   process.env.CF_NOYAU_URL = await fakeService();
+  process.env.CF_BUDGET_URL = await fakeService();
   process.env.CF_PATRIMOINE_URL = "http://127.0.0.1:1"; // service arrêté
   process.env.CF_INTERNAL_TOKEN = "jeton-de-test";
   process.env.CF_LOG_LEVEL = "silent"; // la panne simulée est voulue
@@ -68,23 +69,23 @@ const get = (path: string, headers: Record<string, string> = {}) => fetch(url + 
 const post = (path: string, headers: Record<string, string>, body: string) => fetch(url + path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
 
 test("santé : dit quel service ne répond pas", async () => {
-  assert.deepEqual(await (await get("/api/health")).json(), { gateway: true, services: { identite: true, patrimoine: false, noyau: true } });
+  assert.deepEqual(await (await get("/api/health")).json(), { gateway: true, services: { identite: true, patrimoine: false, budget: true, noyau: true } });
 });
 
 test("sans session valable : 401 partout, rien n'est transmis", async () => {
   const forged = { "x-cf-member": "matthieu", "x-cf-role": "admin", "x-cf-internal-token": "jeton-de-test" };
   for (const headers of [{}, forged, { cookie: "cf_session=" + "z".repeat(43) }, { cookie: "cf_session=../members" }] as Record<string, string>[]) {
-    for (const path of ["/api/noyau/snapshot", "/api/patrimoine/snapshot", "/api/identite/me", "/api/identite/members", "/api/identite/internal/members", "/api/autre/x", "/api/x"]) {
+    for (const path of ["/api/budget/snapshot", "/api/patrimoine/snapshot", "/api/identite/me", "/api/identite/members", "/api/identite/internal/members", "/api/autre/x", "/api/x"]) {
       assert.equal((await get(path, headers)).status, 401, path);
     }
-    assert.equal((await post("/api/noyau/actions", headers, "{}")).status, 401);
+    assert.equal((await post("/api/budget/actions", headers, "{}")).status, 401);
     assert.equal((await post("/api/identite/invitations", headers, "{}")).status, 401);
   }
   assert.equal(calls.length, 0);
 });
 
 test("l'identité vient de la session, jamais des en-têtes du navigateur", async () => {
-  const res = await post("/api/noyau/actions?x=1", { ...cookie("anne"), "x-cf-member": "matthieu", "x-cf-role": "admin", "x-cf-internal-token": "faux", "x-cf-session": "faux" }, '{"a":1}');
+  const res = await post("/api/budget/actions?x=1", { ...cookie("anne"), "x-cf-member": "matthieu", "x-cf-role": "admin", "x-cf-internal-token": "faux", "x-cf-session": "faux" }, '{"a":1}');
   assert.equal(res.status, 200);
   const call = calls.at(-1)!;
   assert.equal(`${call.method} ${call.url}`, "POST /actions?x=1");
@@ -102,11 +103,11 @@ test("connexion ouverte à tous, en JSON seulement ; seul identite pose un cooki
   assert.equal(res.headers.get("set-cookie"), "cf_session=neuf; HttpOnly");
   assert.equal(calls.at(-1)!.headers["x-cf-role"], undefined);
   assert.equal((await fetch(`${url}/api/identite/login`, { method: "POST", headers: { "content-type": "text/plain" }, body: "{}" })).status, 415);
-  assert.equal((await get("/api/noyau/snapshot", cookie("anne"))).headers.get("set-cookie"), null);
+  assert.equal((await get("/api/budget/snapshot", cookie("anne"))).headers.get("set-cookie"), null);
 });
 
 test("mot de passe provisoire : il faut d'abord le changer", async () => {
-  assert.equal((await get("/api/noyau/snapshot", cookie("henri"))).status, 403);
+  assert.equal((await get("/api/budget/snapshot", cookie("henri"))).status, 403);
   assert.equal((await get("/api/identite/members", cookie("henri"))).status, 403);
   assert.equal(calls.length, 0);
   assert.equal((await get("/api/identite/me", cookie("henri"))).status, 200);
@@ -114,12 +115,12 @@ test("mot de passe provisoire : il faut d'abord le changer", async () => {
 });
 
 test("sessions gardées en mémoire, oubliées dès qu'identite change", async () => {
-  await get("/api/noyau/snapshot", cookie("anne"));
-  await get("/api/noyau/snapshot", cookie("anne"));
+  await get("/api/budget/snapshot", cookie("anne"));
+  await get("/api/budget/snapshot", cookie("anne"));
   assert.equal(checks, 1);
   delete sessions[TOKENS.anne];
   await post("/api/identite/logout", cookie("anne"), "{}");
-  assert.equal((await get("/api/noyau/snapshot", cookie("anne"))).status, 401);
+  assert.equal((await get("/api/budget/snapshot", cookie("anne"))).status, 401);
 });
 
 test("routes internes, refus du service, service arrêté, service inconnu", async () => {

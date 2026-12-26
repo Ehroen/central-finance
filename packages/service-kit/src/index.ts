@@ -44,6 +44,7 @@ export const SERVICES = {
   gateway: 4000,
   identite: 4001,
   patrimoine: 4002,
+  budget: 4003,
   noyau: 4009,
 } as const;
 

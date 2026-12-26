@@ -192,6 +192,12 @@ export type Data = {
   goals: Goal[];
 };
 
+/** Plafonds de dépense de chaque membre, par identifiant de membre. */
+export type BudgetTargets = Record<string, NonNullable<Member["budgetTargets"]>>;
+
+/** La part du service budget : tout sauf les comptes et les membres, avec les plafonds de chacun. */
+export type BudgetData = Omit<Data, "accounts" | "members"> & { targets: BudgetTargets };
+
 export function monthlyCost(s: Subscription): number {
   return s.frequency === "mensuel" ? s.amount : s.amount / 12;
 }

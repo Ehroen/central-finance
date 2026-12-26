@@ -1,31 +1,19 @@
 // Service noyau (temporaire) : ce qui n'est pas encore découpé en services.
-//   GET  /snapshot            budget, plafonds, mouvements, abonnements, objectifs visibles par l'appelant
-//   POST /actions             { action }
 //   GET  /communes?q=         prix au m² des communes (estimation immobilière)
 //   POST /assistant           { messages } : question à l'assistant
 //   GET  /internal/legacy-members   membres de l'ancienne base (reprise par le service identite)
 //   GET  /internal/legacy-accounts  comptes de l'ancienne base (reprise par le service patrimoine)
+//   GET  /internal/legacy-budget    budget de l'ancienne base (reprise par le service budget)
 
-import type { Action } from "@cf/domain/actions";
 import { HttpError, SERVICES, requireService, startService } from "@cf/service-kit";
 import { AssistantError, askAssistant, type ChatMessage } from "./assistant";
-import { getMeta, loadLegacyAccounts, loadLegacyMembers, loadSlice, runAction } from "./db";
-import { assertCanWrite, visibleSlice } from "./domain";
+import { getMeta, loadLegacyAccounts, loadLegacyBudget, loadLegacyMembers } from "./db";
 import { searchCommunes } from "./dvf";
 
 await startService({
   name: "noyau",
   port: SERVICES.noyau,
   routes: (app) => {
-    app.get("/snapshot", async (req) => visibleSlice(loadSlice(), req.caller));
-
-    app.post("/actions", async (req) => {
-      const action = (req.body as { action?: Action }).action;
-      if (!action?.type) throw new HttpError(400, "Action manquante.");
-      runAction(action, (before) => assertCanWrite(before, req.caller, action));
-      return { ok: true };
-    });
-
     app.get("/communes", async (req) => {
       const q = String((req.query as { q?: string }).q ?? "");
       try {
@@ -59,6 +47,11 @@ await startService({
     app.get("/internal/legacy-accounts", async (req) => {
       requireService(req.caller);
       return { accounts: loadLegacyAccounts(), demo: getMeta("demo") === "1" };
+    });
+
+    app.get("/internal/legacy-budget", async (req) => {
+      requireService(req.caller);
+      return { budget: loadLegacyBudget(), demo: getMeta("demo") === "1" };
     });
   },
 });
