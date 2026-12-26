@@ -1,0 +1,7 @@
+# Fins de ligne : toujours LF dans le dépôt. Sans cela, git sous WSL croit
+# modifiés tous les fichiers extraits par git sous Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
