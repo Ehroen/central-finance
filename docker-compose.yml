@@ -3,6 +3,7 @@
 x-env: &env
   CF_INTERNAL_TOKEN: ${CF_INTERNAL_TOKEN:-change-moi}
   CF_GATEWAY_URL: http://gateway:4000
+  CF_IDENTITE_URL: http://identite:4001
   CF_PATRIMOINE_URL: http://patrimoine:4002
   CF_NOYAU_URL: http://noyau:4009
 
@@ -15,7 +16,11 @@ services:
   gateway:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: gateway } }
     environment: *env
-    depends_on: [patrimoine, noyau]
+    depends_on: [identite, patrimoine, noyau]
+  identite:
+    build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: identite } }
+    environment: *env
+    volumes: ["identite-data:/data"]
   patrimoine:
     build: { context: ., dockerfile: docker/service.Dockerfile, args: { SERVICE: patrimoine } }
     environment: *env
@@ -28,5 +33,6 @@ services:
     volumes: ["noyau-data:/data"]
 
 volumes:
+  identite-data:
   patrimoine-data:
   noyau-data:
