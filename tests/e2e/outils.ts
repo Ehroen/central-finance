@@ -67,7 +67,7 @@ export function cutElements(page: Page): Promise<string[]> {
 }
 
 /** Fait un geste et attend que le service ait enregistré la modification. */
-export async function savedBy(page: Page, service: "identite" | "patrimoine" | "noyau", gesture: () => Promise<void>) {
+export async function savedBy(page: Page, service: "identite" | "patrimoine" | "budget", gesture: () => Promise<void>) {
   const response = page.waitForResponse((r) => r.url().endsWith(`/api/${service}/actions`));
   await gesture();
   expect((await response).status()).toBe(200);

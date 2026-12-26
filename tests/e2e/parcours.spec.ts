@@ -21,14 +21,14 @@ test("une dépense ajoutée apparaît dans les mouvements, puis se retire", asyn
   await form.getByLabel("Montant").fill("12.34");
   await form.getByLabel("Catégorie").selectOption({ label: "Loisirs" });
   await form.getByLabel("Libellé (facultatif)").fill("Musée des tests");
-  await savedBy(page, "noyau", () => form.getByRole("button", { name: "Ajouter" }).click());
+  await savedBy(page, "budget", () => form.getByRole("button", { name: "Ajouter" }).click());
 
   await page.reload();
   const row = page.getByRole("listitem").filter({ hasText: "Musée des tests" }).first();
   await expect(row).toContainText("12,34 €");
   await expect(row).toContainText("Loisirs");
 
-  await savedBy(page, "noyau", () => row.getByRole("button", { name: "Supprimer Musée des tests" }).click());
+  await savedBy(page, "budget", () => row.getByRole("button", { name: "Supprimer Musée des tests" }).click());
   await page.reload();
   await expect(page.getByRole("heading", { name: "Mouvements du mois" })).toBeVisible();
   await expect(page.getByText("Musée des tests")).toHaveCount(0);
@@ -42,8 +42,29 @@ test("un objectif suivi par un compte est enregistré", async ({ browser }) => {
   await goals.getByLabel("Nom").fill("Tour du monde");
   await goals.getByLabel("Montant visé").fill("100000");
   await goals.getByLabel("Suivre avec un compte").selectOption("av-anne");
-  await savedBy(page, "noyau", () => goals.getByRole("button", { name: "Créer l'objectif" }).click());
+  await savedBy(page, "budget", () => goals.getByRole("button", { name: "Créer l'objectif" }).click());
 
   await page.reload();
   await expect(goals.getByRole("listitem").filter({ hasText: "Tour du monde" }).first()).toContainText("suivi avec Assurance-vie");
+});
+
+test("supprimer un compte détache l'objectif qui le suivait", async ({ browser }) => {
+  const page = await (await browser.newContext({ storageState: sessionOf("arthur") })).newPage();
+  const send = async (service: string, action: unknown) => expect((await page.request.post(`/api/${service}/actions`, { data: { action } })).status()).toBe(200);
+  await send("patrimoine", { type: "addAccount", account: { id: "e2e-moto", name: "Livret moto", institution: "Banque", category: "livret", owners: [{ memberId: "arthur", share: 1 }] }, openingBalance: 300, date: "2026-12-01" });
+  await send("budget", { type: "saveGoal", goal: { id: "e2e-moto", memberId: "arthur", name: "Moto", target: 1000, saved: 50, accountId: "e2e-moto" } });
+  const goal = page.getByRole("region", { name: "Objectifs d'épargne" }).getByRole("listitem").filter({ hasText: "Moto" }).first();
+  await open(page, "/");
+  await expect(goal).toContainText("suivi avec Livret moto");
+
+  await page.goto("/comptes");
+  await page.getByRole("button", { name: /Livret moto/ }).click();
+  await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await savedBy(page, "patrimoine", () => page.getByRole("button", { name: "Confirmer la suppression" }).click());
+
+  await open(page, "/");
+  await expect(goal).toContainText("50 €");
+  await expect(goal).not.toContainText("suivi avec");
+  const { goals } = (await (await page.request.get("/api/budget/snapshot")).json()) as { goals: { id: string; accountId?: string }[] };
+  expect(goals.find((g) => g.id === "e2e-moto")!.accountId).toBeUndefined();
 });

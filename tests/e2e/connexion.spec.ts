@@ -15,11 +15,11 @@ test.describe("sans session", () => {
 
   test("toute route répond 401, même avec des en-têtes forgés", async ({ request }) => {
     const headers = { "x-cf-member": "matthieu", "x-cf-role": "admin", "x-cf-internal-token": "dev-interne", cookie: "cf_session=" + "a".repeat(43) };
-    for (const path of ["identite/me", "identite/members", "identite/internal/members", "patrimoine/snapshot", "patrimoine/internal/accounts", "noyau/snapshot", "noyau/communes?q=lyon", "noyau/internal/legacy-members", "inconnu"]) {
+    for (const path of ["identite/me", "identite/members", "identite/internal/members", "patrimoine/snapshot", "patrimoine/internal/accounts", "budget/snapshot", "budget/internal/budget", "noyau/communes?q=lyon", "noyau/internal/legacy-members", "inconnu"]) {
       expect((await request.get(`/api/${path}`)).status(), path).toBe(401);
       expect((await request.get(`/api/${path}`, { headers })).status(), `${path} forgé`).toBe(401);
     }
-    for (const path of ["identite/actions", "identite/invitations", "identite/password", "identite/logout", "patrimoine/actions", "noyau/actions", "noyau/assistant"]) {
+    for (const path of ["identite/actions", "identite/invitations", "identite/password", "identite/logout", "patrimoine/actions", "budget/actions", "noyau/assistant"]) {
       expect((await request.post(`/api/${path}`, { headers, data: { action: { type: "resetDemo" } } })).status(), path).toBe(401);
     }
     expect((await request.post("/api/identite/setup", { data: { name: "X", email: "x@test.fr", password: PASSWORD } })).status(), "déjà installé").toBe(409);
@@ -66,8 +66,8 @@ test.describe("Anne", () => {
     const { accounts } = await get<{ accounts: { owners: { memberId: string }[] }[] }>("patrimoine/snapshot");
     expect(accounts).toHaveLength(6);
     expect(accounts.every((a) => a.owners.some((o) => o.memberId === "anne"))).toBe(true);
-    const noyau = await get<{ transactions: { memberId: string }[] }>("noyau/snapshot");
-    expect(noyau.transactions.every((t) => t.memberId === "anne")).toBe(true);
+    const budget = await get<{ transactions: { memberId: string }[] }>("budget/snapshot");
+    expect(budget.transactions.every((t) => t.memberId === "anne")).toBe(true);
     const { members, logins } = await get<{ members: { id: string; monthlyIncome: number }[]; logins: unknown[] }>("identite/members");
     expect(members.find((m) => m.id === "matthieu")!.monthlyIncome).toBe(0);
     expect(logins).toHaveLength(1);
@@ -75,8 +75,10 @@ test.describe("Anne", () => {
     const forbidden = [
       ["patrimoine", { type: "saveStatements", date: "2026-12-01", entries: [{ accountId: "cc-matthieu", balance: 0 }] }],
       ["patrimoine", { type: "deleteAccount", accountId: "pea-matthieu" }],
-      ["noyau", { type: "deleteTransaction", id: "t1" }],
-      ["noyau", { type: "resetDemo" }],
+      ["budget", { type: "deleteTransaction", id: "t1" }],
+      ["budget", { type: "resetDemo" }],
+      // Écraser le mouvement d'un autre en reprenant son identifiant.
+      ["budget", { type: "addTransaction", transaction: { id: "t1", memberId: "anne", date: "2026-12-01", amount: 1, type: "depense", category: "autres", label: "" } }],
       ["identite", { type: "updateMember", memberId: "anne", patch: { role: "admin" } }],
       ["identite", { type: "updateMember", memberId: "matthieu", patch: { monthlyIncome: 1 } }],
       ["identite", { type: "startEmpty", memberId: "anne" }],
@@ -84,6 +86,7 @@ test.describe("Anne", () => {
     for (const [service, action] of forbidden) {
       expect((await page.request.post(`/api/${service}/actions`, { headers, data: { action } })).status(), action.type).toBe(403);
     }
+    expect((await page.request.post("/api/budget/internal/account-deleted", { headers, data: { accountId: "la-matthieu" } })).status()).toBe(404);
     expect((await page.request.post("/api/identite/invitations", { headers, data: { memberId: "matthieu", email: "a@test.fr" } })).status()).toBe(403);
   });
 });
