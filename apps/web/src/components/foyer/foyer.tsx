@@ -7,11 +7,13 @@ import { useStore } from "@/lib/store";
 import type { Member } from "@cf/domain/types";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PageHeader } from "@/components/ui/page-header";
+import { MemberLogin } from "./member-login";
+import { MyAccount } from "./my-account";
 
 export function Foyer() {
-  const { data, me, isAdmin, addMember, resetDemo } = useStore();
+  const { data, me, isAdmin, addMember, restart } = useStore();
   const [name, setName] = useState("");
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirm, setConfirm] = useState<"demo" | "vide" | null>(null);
   const visible = isAdmin ? data.members : data.members.filter((m) => m.id === me.id);
   const nets = Object.fromEntries(memberLines(data).map((l) => [l.id, l.net]));
 
@@ -38,6 +40,8 @@ export function Foyer() {
         ))}
       </div>
 
+      <MyAccount />
+
       {isAdmin ? (
         <section aria-labelledby="admin" className="glass-panel flex flex-col gap-5 p-7">
           <h2 id="admin" className="text-[17px] font-semibold">
@@ -62,27 +66,35 @@ export function Foyer() {
           </form>
           <div className="flex flex-col gap-2">
             <p className="text-[13px] text-muted">
-              Les données sont enregistrées dans ce navigateur uniquement, en attendant la base de données. Pense à exporter une sauvegarde de temps en temps.
+              Les données sont enregistrées sur l&apos;ordinateur qui fait tourner l&apos;application. Pense à exporter une sauvegarde de temps en temps.
             </p>
+            {confirm ? (
+              <p role="alert" className="text-sm text-loss">
+                Tout ce qui a été saisi sera effacé, et les autres membres devront être invités à nouveau. Toi, tu gardes ton compte.
+              </p>
+            ) : null}
             <div className="flex flex-wrap gap-2">
               <button type="button" className="glass-button" onClick={exportData}>
                 Exporter une sauvegarde
               </button>
-              {confirmReset ? (
-                <button
-                  type="button"
-                  className="glass-button !text-loss"
-                  onClick={() => {
-                    resetDemo();
-                    setConfirmReset(false);
-                  }}
-                >
-                  Confirmer : tout remettre aux données de démonstration
-                </button>
+              {confirm ? (
+                <>
+                  <button type="button" className="glass-button !text-loss" onClick={() => restart(confirm)}>
+                    {confirm === "demo" ? "Confirmer : tout remettre aux données de démonstration" : "Confirmer : tout effacer"}
+                  </button>
+                  <button type="button" className="glass-button" onClick={() => setConfirm(null)}>
+                    Annuler
+                  </button>
+                </>
               ) : (
-                <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirmReset(true)}>
-                  Revenir aux données de démonstration
-                </button>
+                <>
+                  <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirm("demo")}>
+                    Charger les données de démonstration
+                  </button>
+                  <button type="button" className="glass-button" data-tone="danger" onClick={() => setConfirm("vide")}>
+                    Tout effacer et repartir d&apos;un foyer vide
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -93,7 +105,7 @@ export function Foyer() {
 }
 
 function MemberCard({ member, net }: { member: Member; net: number }) {
-  const { updateMember } = useStore();
+  const { updateMember, me, isAdmin } = useStore();
   return (
     <section aria-labelledby={`m-${member.id}`} className="glass-panel flex flex-col gap-4 p-7">
       <div className="flex items-baseline justify-between gap-3">
@@ -117,6 +129,7 @@ function MemberCard({ member, net }: { member: Member; net: number }) {
           </select>
         </label>
       </div>
+      {isAdmin && member.id !== me.id ? <MemberLogin member={member} /> : null}
     </section>
   );
 }

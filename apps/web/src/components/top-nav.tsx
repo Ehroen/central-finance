@@ -19,7 +19,7 @@ const LINKS = [
 
 export function TopNav() {
   const pathname = usePathname();
-  const { data, me, setMe } = useStore();
+  const { me, dbStatus, logout } = useStore();
   return (
     <nav
       aria-label="Navigation principale"
@@ -50,32 +50,24 @@ export function TopNav() {
           );
         })}
       </div>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={openAssistant}
-          className="glass-button whitespace-nowrap !py-2 font-semibold !text-white"
-        >
-          <span aria-hidden>✦</span> <span className="xl:hidden">Question</span>
-          <span className="hidden xl:inline">Poser une question</span>
-        </button>
-        <label className="flex items-center gap-2 text-sm text-muted">
-          <span className="hidden xl:inline">Connecté en tant que</span>
-          <span className="sr-only xl:hidden">Profil connecté</span>
-          <select
-            value={me.id}
-            onChange={(e) => setMe(e.target.value)}
-            className="glass-input !w-auto !rounded-full !py-2 font-semibold"
+      {dbStatus === "ok" ? (
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openAssistant}
+            className="glass-button whitespace-nowrap !py-2 font-semibold !text-white"
           >
-            {data.members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-                {m.role === "admin" ? " (admin)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+            <span aria-hidden>✦</span> <span className="xl:hidden">Question</span>
+            <span className="hidden xl:inline">Poser une question</span>
+          </button>
+          <Link href="/foyer" className="hidden px-2 text-sm font-semibold xl:inline">
+            {me.name}
+          </Link>
+          <button type="button" onClick={logout} className="glass-button whitespace-nowrap !py-2">
+            Se déconnecter
+          </button>
+        </div>
+      ) : null}
     </nav>
   );
 }

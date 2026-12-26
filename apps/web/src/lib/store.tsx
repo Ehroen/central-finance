@@ -2,21 +2,17 @@
 
 // Données de Central Finance, côté navigateur.
 // Le site ne parle qu'à la passerelle (/api/<service>/…). Chaque service renvoie sa
-// part des données, limitée à ce que le membre connecté a le droit de voir :
-// le service patrimoine les comptes, le noyau le reste. Chaque modification est
-// appliquée tout de suite à l'écran puis envoyée au(x) service(s) concerné(s).
-// Seuls le membre « connecté » et les préférences d'affichage restent dans le navigateur.
+// part des données, limitée à ce que la personne connectée a le droit de voir :
+// identite les membres, patrimoine les comptes, le noyau le reste. Chaque modification
+// est appliquée tout de suite à l'écran puis envoyée au(x) service(s) concerné(s).
+// Seules les préférences d'affichage restent dans le navigateur.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { applyAction, newId, normalizeData, type Action } from "@cf/domain/actions";
-import { SEED_DATA } from "@cf/domain/seed";
+import { EMPTY_DATA, applyAction, newId, type Action } from "@cf/domain/actions";
 import type { Account, BudgetCategory, Data, Goal, Member, Subscription, Transaction } from "@cf/domain/types";
 import type { Scope } from "@cf/domain/portfolio";
+import { LOGIN_PAGE, api, apiFetch, goTo, postAction, type MyLogin } from "./api";
 
-/** Ancienne sauvegarde du navigateur (avant la base) : importée une fois puis gardée en copie. */
-const LEGACY_DATA_KEY = "central-finance:data:v1";
-const LEGACY_BACKUP_KEY = "central-finance:data:v1:importee";
-const USER_KEY = "central-finance:user:v1";
 const PREFS_KEY = "central-finance:prefs:v1";
 
 /** Préférences d'affichage gardées dans le navigateur. */
@@ -26,17 +22,24 @@ export type Prefs = {
 };
 const DEFAULT_PREFS: Prefs = { emptyEntry: false };
 
+/** Premier chargement des données : « erreur » si elles n'ont pas pu arriver. */
 export type DbStatus = "chargement" | "ok" | "erreur";
+
+/** Compte de connexion d'un membre, tel que l'admin le voit. */
+export type Login = { memberId: string; email: string; mustChangePassword: boolean };
 
 type Store = {
   data: Data;
-  /** État de la liaison avec la base locale. */
   dbStatus: DbStatus;
   dbError: string | null;
-  /** Le membre « connecté ». Une vraie connexion arrive en phase 2. */
+  /** Recharge tout depuis les services. */
+  reload: () => Promise<void>;
+  /** Le membre connecté. */
   me: Member;
   isAdmin: boolean;
-  setMe: (memberId: string) => void;
+  /** Comptes de connexion : tous pour l'admin, le sien pour un membre. */
+  logins: Login[];
+  logout: () => Promise<void>;
   /** Périmètre affiché : tout le foyer (admin seulement) ou un membre. */
   scope: Scope;
   setScope: (scope: Scope) => void;
@@ -56,8 +59,9 @@ type Store = {
   deleteTransaction: (id: string) => void;
   saveGoal: (goal: Omit<Goal, "id"> & { id?: string }) => void;
   deleteGoal: (id: string) => void;
-  resetDemo: () => void;
-  /** Appel à un service via la passerelle, au nom du membre connecté (chemin sans /api/, ex. « noyau/communes?q=lyon »). */
+  /** Remplace toutes les données : démonstration, ou foyer vide (il ne reste que soi). */
+  restart: (from: "demo" | "vide") => void;
+  /** Appel à un service via la passerelle (chemin sans /api/, ex. « noyau/communes?q=lyon »). */
   fetchApi: (path: string, init?: RequestInit) => Promise<Response>;
   prefs: Prefs;
   setPrefs: (patch: Partial<Prefs>) => void;
@@ -65,175 +69,95 @@ type Store = {
 
 const StoreContext = createContext<Store | null>(null);
 
-type ServiceName = "patrimoine" | "noyau";
+/** En attendant de savoir qui est connecté (rien n'est affiché à ce moment-là). */
+const NOBODY: Member = { id: "", name: "", role: "membre", monthlyIncome: 0, idleThreshold: 0, emergencyMonths: 3 };
 
-/** Le ou les services qui enregistrent chaque action. */
-function servicesFor(action: Action): ServiceName[] {
-  switch (action.type) {
-    case "saveStatements":
-    case "addAccount":
-    case "updateAccount":
-      return ["patrimoine"];
-    case "deleteAccount":
-      // Le noyau détache aussi les objectifs liés au compte.
-      return ["patrimoine", "noyau"];
-    case "resetDemo":
-    case "importData":
-      return ["patrimoine", "noyau"];
-    default:
-      return ["noyau"];
-  }
-}
-
-async function api<T>(memberId: string, path: string, body?: unknown): Promise<T> {
-  const res = await fetch(`/api/${path}`, {
-    method: body === undefined ? "GET" : "POST",
-    cache: "no-store",
-    headers: { "x-cf-member": memberId, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
-  return json;
-}
+type Loaded = { meId: string; data: Data; logins: Login[] };
 
 /** Assemble les parts renvoyées par chaque service. */
-async function fetchData(memberId: string): Promise<{ data: Data; demo: boolean }> {
-  const [noyau, patrimoine] = await Promise.all([
-    api<{ data: Data; demo: boolean }>(memberId, "noyau/snapshot"),
-    api<{ accounts: Account[]; demo: boolean }>(memberId, "patrimoine/snapshot"),
+async function fetchAll(): Promise<Loaded> {
+  const login = await api<MyLogin>("identite/me");
+  // Mot de passe provisoire à changer, ou foyer à choisir : la suite se passe là-bas.
+  if (login.mustChangePassword || login.household === "a-choisir") return goTo(LOGIN_PAGE);
+  const [identite, noyau, patrimoine] = await Promise.all([
+    api<{ members: Member[]; logins: Login[] }>("identite/members"),
+    api<Omit<Data, "members" | "accounts"> & { targets: Record<string, Member["budgetTargets"]> }>("noyau/snapshot"),
+    api<{ accounts: Account[] }>("patrimoine/snapshot"),
   ]);
-  return { data: { ...noyau.data, accounts: patrimoine.accounts }, demo: noyau.demo && patrimoine.demo };
+  const { targets, ...rest } = noyau;
+  return {
+    meId: login.memberId,
+    logins: identite.logins,
+    data: { ...rest, accounts: patrimoine.accounts, members: identite.members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) },
+  };
 }
 
-async function postAction(memberId: string, action: Action): Promise<void> {
-  for (const service of servicesFor(action)) await api(memberId, `${service}/actions`, { action });
-}
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : "erreur inconnue");
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [data, setData] = useState<Data>(SEED_DATA);
-  const [meId, setMeId] = useState<string>(SEED_DATA.members[0].id);
-  const [loaded, setLoaded] = useState(false);
+  const [{ data, meId, logins }, setLoaded] = useState<Loaded>({ data: EMPTY_DATA, meId: "", logins: [] });
   const [adminScope, setAdminScope] = useState<Scope>(null);
   const [prefs, setPrefsState] = useState<Prefs>(DEFAULT_PREFS);
   const [dbStatus, setDbStatus] = useState<DbStatus>("chargement");
   const [dbError, setDbError] = useState<string | null>(null);
   // Les actions partent une par une, dans l'ordre où elles ont été faites.
   const queue = useRef<Promise<void>>(Promise.resolve());
-  const meRef = useRef(meId);
-
-  const fetchApi = useCallback(
-    (path: string, init?: RequestInit) =>
-      fetch(`/api/${path}`, { cache: "no-store", ...init, headers: { ...init?.headers, "x-cf-member": meRef.current, ...(init?.body ? { "Content-Type": "application/json" } : {}) } }),
-    [],
-  );
 
   const reload = useCallback(async () => {
     try {
-      const { data: fresh } = await fetchData(meRef.current);
-      setData(fresh);
+      setLoaded(await fetchAll());
       setDbStatus("ok");
     } catch (err) {
-      setDbStatus("erreur");
-      setDbError(err instanceof Error ? err.message : "erreur inconnue");
+      // Déjà affiché : on garde l'écran et on prévient. Sinon : page d'erreur (DataGate).
+      setDbStatus((s) => (s === "ok" ? s : "erreur"));
+      setDbError(messageOf(err));
     }
   }, []);
 
   const dispatch = useCallback(
     (action: Action) => {
-      setData((d) => applyAction(d, action));
+      setLoaded((l) => ({ ...l, data: applyAction(l.data, action) }));
       queue.current = queue.current.then(async () => {
         try {
-          await postAction(meRef.current, action);
+          await postAction(action);
           setDbError(null);
         } catch (err) {
-          // La base a refusé : on réaffiche ce qu'elle contient vraiment.
-          setDbError(`La dernière modification n'a pas été enregistrée (${err instanceof Error ? err.message : "erreur inconnue"}).`);
+          // Refusé ou injoignable : on réaffiche ce qui est vraiment enregistré.
           await reload();
+          setDbError(`La dernière modification n'a pas été enregistrée (${messageOf(err)}).`);
         }
       });
     },
     [reload],
   );
 
-  // Premier affichage : préférences du navigateur, puis données de la base.
+  // Premier affichage : préférences du navigateur, puis données des services.
   useEffect(() => {
     try {
-      const savedUser = localStorage.getItem(USER_KEY);
-      const savedPrefs = localStorage.getItem(PREFS_KEY);
-      /* eslint-disable react-hooks/set-state-in-effect -- synchronisation unique avec le stockage du navigateur */
-      if (savedUser) setMeId(savedUser);
-      if (savedPrefs) setPrefsState({ ...DEFAULT_PREFS, ...(JSON.parse(savedPrefs) as Partial<Prefs>) });
-      /* eslint-enable react-hooks/set-state-in-effect */
+      const saved = localStorage.getItem(PREFS_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronisation unique avec le stockage du navigateur
+      if (saved) setPrefsState({ ...DEFAULT_PREFS, ...(JSON.parse(saved) as Partial<Prefs>) });
     } catch {
       // Préférences illisibles : valeurs par défaut.
     }
-    setLoaded(true);
-  }, []);
-
-  // Données du membre connecté, rechargées quand on change de profil.
-  useEffect(() => {
-    if (!loaded) return;
-    meRef.current = meId;
-    let cancelled = false;
-    (async () => {
-      try {
-        await queue.current; // les modifications en cours d'envoi passent d'abord
-        const { data: fresh, demo } = await fetchData(meId);
-        if (cancelled) return;
-        const legacy = localStorage.getItem(LEGACY_DATA_KEY);
-        const admin = fresh.members.find((m) => m.id === meId)?.role === "admin";
-        if (demo && legacy && admin) {
-          // Base encore vierge et anciennes saisies dans le navigateur : on les importe une fois.
-          const imported = normalizeData(JSON.parse(legacy) as Partial<Data>);
-          setData(imported);
-          await postAction(meId, { type: "importData", data: imported });
-          localStorage.setItem(LEGACY_BACKUP_KEY, legacy);
-          localStorage.removeItem(LEGACY_DATA_KEY);
-        } else {
-          setData(fresh);
-        }
-        if (!cancelled) {
-          setDbStatus("ok");
-          setDbError(null);
-        }
-      } catch (err) {
-        if (cancelled) return;
-        const message = err instanceof Error ? err.message : "erreur inconnue";
-        // Profil enregistré qui n'existe plus : on revient à l'administrateur de la démo.
-        if (message === "Membre inconnu." && meId !== SEED_DATA.members[0].id) {
-          setMeId(SEED_DATA.members[0].id);
-          return;
-        }
-        setDbStatus("erreur");
-        setDbError(message);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [loaded, meId]);
-
-  useEffect(() => {
-    if (loaded) localStorage.setItem(USER_KEY, meId);
-  }, [meId, loaded]);
-
-  useEffect(() => {
-    if (loaded) localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  }, [prefs, loaded]);
+    void reload();
+  }, [reload]);
 
   const store = useMemo<Store>(() => {
-    const me = data.members.find((m) => m.id === meId) ?? data.members[0];
+    const me = data.members.find((m) => m.id === meId) ?? NOBODY;
     const isAdmin = me.role === "admin";
     return {
       data,
       dbStatus,
       dbError,
+      reload,
       me,
       isAdmin,
-      setMe: (id) => {
-        setMeId(id);
-        setAdminScope(null);
+      logins,
+      logout: async () => {
+        await queue.current; // les modifications en cours d'envoi passent d'abord
+        await api("identite/logout", {}).catch((err) => setDbError(`Déconnexion impossible (${messageOf(err)}).`));
+        await goTo(LOGIN_PAGE);
       },
       scope: isAdmin ? adminScope : me.id,
       setScope: (next) => {
@@ -255,15 +179,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       deleteTransaction: (id) => dispatch({ type: "deleteTransaction", id }),
       saveGoal: (goal) => dispatch({ type: "saveGoal", goal: { ...goal, id: goal.id ?? newId("objectif") } }),
       deleteGoal: (id) => dispatch({ type: "deleteGoal", id }),
-      fetchApi,
-      resetDemo: () => {
-        dispatch({ type: "resetDemo" });
-        setMeId(SEED_DATA.members[0].id);
+      fetchApi: apiFetch,
+      restart: (from) => {
+        // Tout change, y compris le membre relié à la personne connectée : on repart d'une page neuve.
+        queue.current = queue.current.then(async () => {
+          try {
+            await postAction(from === "demo" ? { type: "resetDemo" } : { type: "startEmpty", memberId: meId });
+            await goTo("/");
+          } catch (err) {
+            await reload();
+            setDbError(`Le remplacement des données a échoué (${messageOf(err)}).`);
+          }
+        });
       },
       prefs,
-      setPrefs: (patch) => setPrefsState((p) => ({ ...p, ...patch })),
+      setPrefs: (patch) => {
+        const next = { ...prefs, ...patch };
+        setPrefsState(next);
+        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      },
     };
-  }, [data, dbStatus, dbError, meId, adminScope, dispatch, fetchApi, prefs]);
+  }, [data, dbStatus, dbError, meId, logins, adminScope, dispatch, reload, prefs]);
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }

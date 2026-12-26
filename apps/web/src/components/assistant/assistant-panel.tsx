@@ -71,9 +71,9 @@ export function AssistantPanel() {
 
   return (
     <>
-      {dbStatus === "erreur" || dbError ? (
+      {dbStatus === "ok" && dbError ? (
         <div role="alert" style={SOLID} className="glass-panel fixed inset-x-4 top-4 z-40 mx-auto max-w-xl !rounded-2xl px-5 py-3 text-[14px] text-[var(--cf-loss)]">
-          {dbStatus === "erreur" ? `La base de données locale ne répond pas (${dbError}). Les changements ne seront pas enregistrés.` : dbError}
+          {dbError}
         </div>
       ) : null}
 
