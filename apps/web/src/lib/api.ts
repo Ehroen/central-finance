@@ -3,7 +3,7 @@
 
 import type { Action } from "@cf/domain/actions";
 
-export type ServiceName = "identite" | "patrimoine" | "budget" | "immobilier" | "noyau";
+export type ServiceName = "identite" | "patrimoine" | "budget" | "immobilier" | "conseil" | "noyau";
 
 /** Le compte de connexion de la personne connectée. */
 export type MyLogin = { memberId: string; email: string; mustChangePassword: boolean; household: "a-choisir" | "pret" };

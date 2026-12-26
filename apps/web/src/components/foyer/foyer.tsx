@@ -8,6 +8,7 @@ import type { Member } from "@cf/domain/types";
 import { MoneyInput } from "@/components/ui/money-input";
 import { PageHeader } from "@/components/ui/page-header";
 import { MemberLogin } from "./member-login";
+import { AdviceSettings } from "./advice-settings";
 import { MyAccount } from "./my-account";
 
 export function Foyer() {
@@ -41,6 +42,8 @@ export function Foyer() {
       </div>
 
       <MyAccount />
+
+      {isAdmin ? <AdviceSettings /> : null}
 
       {isAdmin ? (
         <section aria-labelledby="admin" className="cf-card flex flex-col gap-5 p-7">

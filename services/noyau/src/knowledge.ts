@@ -1,7 +1,7 @@
 // Fiches de la base de connaissances de l'assistant. Elles sont chargées dans la
 // table knowledge_docs au démarrage (et mises à jour si le texte change).
 // Règle : uniquement des informations stables et vérifiables ; les chiffres qui
-// changent (taux réglementés) viennent de la table regulated_rates.
+// changent (taux réglementés) viennent du service conseil.
 
 export const KNOWLEDGE: { slug: string; title: string; tags: string; source?: string; body: string }[] = [
   {

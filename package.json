@@ -8,9 +8,9 @@
     "services/*"
   ],
   "scripts": {
-    "dev": "concurrently -k -n web,gateway,identite,patrimoine,budget,immobilier,noyau -c magenta,yellow,blue,green,red,white,cyan \"npm run dev -w @cf/web\" \"npm run dev -w @cf/gateway\" \"npm run dev -w @cf/identite\" \"npm run dev -w @cf/patrimoine\" \"npm run dev -w @cf/budget\" \"npm run dev -w @cf/immobilier\" \"npm run dev -w @cf/noyau\"",
+    "dev": "concurrently -k -n web,gateway,identite,patrimoine,budget,immobilier,conseil,noyau -c magenta,yellow,blue,green,red,white,greenBright,cyan \"npm run dev -w @cf/web\" \"npm run dev -w @cf/gateway\" \"npm run dev -w @cf/identite\" \"npm run dev -w @cf/patrimoine\" \"npm run dev -w @cf/budget\" \"npm run dev -w @cf/immobilier\" \"npm run dev -w @cf/conseil\" \"npm run dev -w @cf/noyau\"",
     "build": "npm run build -w @cf/web",
-    "start": "concurrently -k -n web,gateway,identite,patrimoine,budget,immobilier,noyau -c magenta,yellow,blue,green,red,white,cyan \"npm run start -w @cf/web\" \"npm run start -w @cf/gateway\" \"npm run start -w @cf/identite\" \"npm run start -w @cf/patrimoine\" \"npm run start -w @cf/budget\" \"npm run start -w @cf/immobilier\" \"npm run start -w @cf/noyau\"",
+    "start": "concurrently -k -n web,gateway,identite,patrimoine,budget,immobilier,conseil,noyau -c magenta,yellow,blue,green,red,white,greenBright,cyan \"npm run start -w @cf/web\" \"npm run start -w @cf/gateway\" \"npm run start -w @cf/identite\" \"npm run start -w @cf/patrimoine\" \"npm run start -w @cf/budget\" \"npm run start -w @cf/immobilier\" \"npm run start -w @cf/conseil\" \"npm run start -w @cf/noyau\"",
     "lint": "npm run lint -w @cf/web",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests/e2e",
     "test": "npm test --workspaces --if-present",

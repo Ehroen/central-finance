@@ -1,10 +1,9 @@
 "use client";
 
+import { REGULATED_KINDS, REGULATED_LABELS } from "@cf/domain/advice";
 import { formatEuro, formatRate } from "@cf/domain/format";
 import { accountsFor, balanceAt, latestMonth } from "@cf/domain/portfolio";
-import { REGULATED } from "@cf/domain/regulated-rates";
 import { useStore } from "@/lib/store";
-import type { RegulatedKind } from "@cf/domain/types";
 
 /** Plafond de versements du PEA (hors PEA-PME). */
 const PEA_CEILING = 150000;
@@ -13,20 +12,20 @@ type Gauge = { id: string; label: string; detail: string; value: number; ceiling
 
 /** Jauges de remplissage des enveloppes plafonnées d'un membre : Livret A, LDDS, LEP, PEA. */
 export function EnvelopeGauges({ memberId }: { memberId: string }) {
-  const { data } = useStore();
+  const { data, advice } = useStore();
   const month = latestMonth(data);
   const member = data.members.find((m) => m.id === memberId);
   const own = accountsFor(data, memberId);
   const gauges: Gauge[] = [];
 
-  for (const kind of Object.keys(REGULATED) as RegulatedKind[]) {
-    const r = REGULATED[kind];
+  for (const kind of REGULATED_KINDS) {
+    const r = { label: REGULATED_LABELS[kind], ...advice.current.rates[kind] };
     const accounts = own.filter((a) => a.regulated === kind);
     for (const a of accounts) {
       gauges.push({ id: a.id, label: r.label, detail: `${a.institution} · ${formatRate(r.rate)}`, value: Math.max(0, balanceAt(a, month)), ceiling: r.ceiling, open: true });
     }
     // Enveloppes pas encore ouvertes : Livret A et LDDS pour tous, LEP seulement si le revenu laisse penser qu'il y a droit.
-    const eligible = kind !== "lep" || (member?.monthlyIncome ?? Infinity) <= 1700;
+    const eligible = kind !== "lep" || (member?.monthlyIncome ?? Infinity) <= advice.rules.lepMaxIncome;
     if (accounts.length === 0 && eligible) {
       gauges.push({ id: `pas-${kind}`, label: r.label, detail: `Non ouvert · ${formatRate(r.rate)}`, value: 0, ceiling: r.ceiling, open: false });
     }

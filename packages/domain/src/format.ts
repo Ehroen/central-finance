@@ -32,8 +32,18 @@ export function formatSignedPercent(ratio: number): string {
   return body;
 }
 
+const precisePct = new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 2 });
+
+/** Taux d'un livret : 1,7 % ou 1,75 %. */
 export function formatRate(rate: number): string {
-  return pct.format(rate);
+  return precisePct.format(rate);
+}
+
+const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Date complète : 1er août 2026. */
+export function formatDay(isoDate: string): string {
+  return day.format(new Date(isoDate)).replace(/^1 /, "1er ");
 }
 
 const monthShort = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });

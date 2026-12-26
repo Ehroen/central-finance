@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatEuro, formatMonthLong } from "@cf/domain/format";
-import { insights } from "@cf/domain/insights";
 import { byCategory, latestMonth, memberLines, netWorthSeries, totals } from "@cf/domain/portfolio";
 import { useStore } from "@/lib/store";
 import { CATEGORY_LABELS } from "@cf/domain/types";
@@ -24,7 +23,7 @@ const PERIODS: { value: Period; label: string }[] = [
 ];
 
 export function Dashboard() {
-  const { data, me, scope, setScope } = useStore();
+  const { data, me, scope, setScope, pistes: allPistes } = useStore();
   const today = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
   const [period, setPeriod] = useState<Period>("12");
   const scopeName = scope === null ? "du foyer" : `de ${data.members.find((m) => m.id === scope)?.name}`;
@@ -32,7 +31,7 @@ export function Dashboard() {
   const t = useMemo(() => totals(data, scope), [data, scope]);
   const series = useMemo(() => netWorthSeries(data, scope).slice(-(Number(period) + 1)), [data, scope, period]);
   const categories = useMemo(() => byCategory(data, scope), [data, scope]);
-  const pistes = useMemo(() => insights(data, scope).slice(0, 3), [data, scope]);
+  const pistes = allPistes.slice(0, 3);
   const members = useMemo(() => memberLines(data), [data]);
   const periodDelta = series.length > 1 ? series[series.length - 1].value - series[0].value : 0;
   const lastMonth = formatMonthLong(latestMonth(data));

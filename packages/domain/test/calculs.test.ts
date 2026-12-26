@@ -2,9 +2,10 @@
 // calculées à la main à partir de seed.ts, pas recopiées depuis le résultat.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { ratesAt, type RateChange } from "../src/advice";
 import { cashflow, goalProgress, incomeFor, split, wheel } from "../src/budget";
 import { estimate, toHistory } from "../src/estimation";
-import { insights } from "../src/insights";
+import { formatDay, formatRate } from "../src/format";
 import { balanceAt, byCategory, latestMonth, memberLines, nextMonth, previousMonth, totals } from "../src/portfolio";
 import { SEED_DATA as data } from "../src/seed";
 import { withProperties, type Data } from "../src/types";
@@ -37,7 +38,6 @@ test("totals, byCategory et memberLines disent la même chose", () => {
 test("calculs sur un foyer vide : des zéros, pas d'erreur", () => {
   assert.deepEqual(totals(EMPTY, null), { net: 0, assets: 0, debts: 0, monthDelta: 0, yearDelta: 0 });
   assert.deepEqual(wheel(EMPTY, null, DEC), { slices: [], income: 0, spent: 0, saved: 0 });
-  assert.deepEqual(insights(EMPTY, null), []);
 });
 
 test("mois : dernier relevé, suivant, précédent, solde à une date", () => {
@@ -85,26 +85,6 @@ test("goalProgress : à la main, ou d'après le compte lié", () => {
   assert.equal(goalProgress(data, { ...g, accountId: "cc-anne" }).saved, 4300);
 });
 
-test("insights : les pistes de Matthieu, de la plus à la moins importante", () => {
-  const list = insights(data, "matthieu");
-  assert.deepEqual(
-    list.map((i) => i.id.replace("matthieu-", "")),
-    ["plafond-alimentation", "plafond-restaurants", "plafond-shopping", "dort", "streaming", "plafond", "placer"],
-  );
-  const gain = (k: string) => list.find((i) => i.id === `matthieu-${k}`)!.yearlyGain;
-  assert.equal(gain("dort"), Math.round(9800 * 0.017));
-  assert.equal(gain("streaming"), Math.round((13.49 + 9.99) * 12));
-});
-
-test("insights : LEP à remplir, LEP possible, et chacun ses pistes", () => {
-  const lep = insights(data, "henri").find((i) => i.id === "henri-lep")!;
-  assert.equal(lep.yearlyGain, Math.round(4200 * (0.025 - 0.017)));
-  assert.ok(insights(data, "marguerite").some((i) => i.id === "marguerite-lep-eligible"));
-  assert.ok(insights(data, "anne").every((i) => i.memberId === "anne"));
-  const all = data.members.reduce((n, m) => n + insights(data, m.id).length, 0);
-  assert.equal(insights(data, null).length, all);
-});
-
 test("estimate : prix de la commune, du département, ou saisi à la main", () => {
   const flat = { surface: 50, condition: "correct" as const, outdoor: false, poorEnergy: false };
   const commune = { code: "69034", name: "Caluire", departement: "69", pricePerM2: 4000, year: 2025, sales: 100, evolution2021: null, departementPricePerM2: 3000 };
@@ -123,4 +103,17 @@ test("estimation gardée dans l'historique, biens remis sur leurs comptes", () =
   const accounts = withProperties(data.accounts, [{ accountId: "locatif", ...flat, estimates: [kept] }, { accountId: "inconnu", ...flat }]);
   assert.deepEqual(accounts.find((a) => a.id === "locatif")!.property, { ...flat, estimates: [kept] });
   assert.equal(accounts.length, data.accounts.length);
+});
+
+test("taux : le dernier changement déjà arrivé, quel que soit l'ordre", () => {
+  const change = (from: string): RateChange => ({ from, rates: { "livret-a": { rate: 0, ceiling: 1 }, ldds: { rate: 0, ceiling: 1 }, lep: { rate: 0, ceiling: 1 } } });
+  const history = ["2027-02-01", "2026-02-01", "2026-08-01"].map(change);
+  assert.equal(ratesAt(history, "2027-01-31")!.from, "2026-08-01");
+  assert.equal(ratesAt(history, "2027-02-01")!.from, "2027-02-01");
+  assert.equal(ratesAt(history, "2020-01-01"), undefined);
+});
+
+test("affichage des taux et des dates", () => {
+  assert.deepEqual([0.017, 0.0175, 0.02].map((r) => formatRate(r).replace(/\s/g, " ")), ["1,7 %", "1,75 %", "2,0 %"]);
+  assert.deepEqual(["2026-08-01", "2026-08-11"].map(formatDay), ["1er août 2026", "11 août 2026"]);
 });

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { subscriptionsOf, upcomingDebits } from "@cf/domain/budget";
 import { formatEuro } from "@cf/domain/format";
-import { insights } from "@cf/domain/insights";
 import { useStore } from "@/lib/store";
 import { useToday } from "@/lib/use-today";
 import { monthlyCost, SUBSCRIPTION_CATEGORIES, type Subscription, type SubscriptionCategory } from "@cf/domain/types";
@@ -13,10 +12,10 @@ import { MoneyInput } from "@/components/ui/money-input";
 type Draft = { id?: string; memberId: string; name: string; amount: number | ""; frequency: Subscription["frequency"]; category: SubscriptionCategory; day: number | "" };
 
 export function Subscriptions() {
-  const { data, scope, me, isAdmin, saveSubscription, deleteSubscription } = useStore();
+  const { data, scope, me, isAdmin, pistes, saveSubscription, deleteSubscription } = useStore();
   const subs = subscriptionsOf(data, scope).sort((a, b) => monthlyCost(b) - monthlyCost(a));
   const monthly = subs.reduce((s, x) => s + monthlyCost(x), 0);
-  const tips = insights(data, scope).filter((i) => i.topic === "abonnements");
+  const tips = pistes.filter((i) => i.topic === "abonnements");
   const [draft, setDraft] = useState<Draft | null>(null);
   const owner = (id: string) => data.members.find((m) => m.id === id)?.name ?? "?";
   const canEdit = (s: Subscription) => isAdmin || s.memberId === me.id;

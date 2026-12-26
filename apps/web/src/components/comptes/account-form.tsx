@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { REGULATED } from "@cf/domain/regulated-rates";
+import { REGULATED_KINDS, REGULATED_LABELS } from "@cf/domain/advice";
 import { useStore } from "@/lib/store";
 import { CATEGORY_LABELS, CATEGORY_ORDER, type Account, type Category, type Owner, type RegulatedKind } from "@cf/domain/types";
 import { MoneyInput } from "@/components/ui/money-input";
@@ -62,9 +62,9 @@ export function AccountForm({ account, month, onDone }: { account?: Account; mon
           <span className="text-[13px] text-muted">Type de livret</span>
           <select value={v.regulated} onChange={(e) => set("regulated", e.target.value as RegulatedKind | "")} className="cf-input">
             <option value="">Autre (PEL, CEL, livret jeune…)</option>
-            {(Object.keys(REGULATED) as RegulatedKind[]).map((k) => (
+            {REGULATED_KINDS.map((k) => (
               <option key={k} value={k}>
-                {REGULATED[k].label}
+                {REGULATED_LABELS[k]}
               </option>
             ))}
           </select>

@@ -221,6 +221,11 @@ export function withProperties(accounts: Account[], properties: Property[]): Acc
   return accounts.map((a) => (details.has(a.id) ? { ...a, property: details.get(a.id) } : a));
 }
 
+/** Assemble les parts que gardent les services : comptes, biens, membres, budget. */
+export function assemble({ accounts, properties = [], members, budget: { targets, ...budget } }: { accounts: Account[]; properties?: Property[]; members: Member[]; budget: BudgetData }): Data {
+  return { ...budget, accounts: withProperties(accounts, properties), members: members.map((m) => ({ ...m, budgetTargets: targets[m.id] })) };
+}
+
 export function monthlyCost(s: Subscription): number {
   return s.frequency === "mensuel" ? s.amount : s.amount / 12;
 }

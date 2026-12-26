@@ -10,10 +10,12 @@ type Props = {
   placeholder?: string;
   allowNegative?: boolean;
   className?: string;
+  /** Unité affichée dans le champ, € par défaut. */
+  unit?: string;
 };
 
-/** Champ de montant en euros. */
-export function MoneyInput({ label, value, onChange, hideLabel, placeholder, allowNegative, className = "" }: Props) {
+/** Champ de montant, en euros ou dans une autre unité. */
+export function MoneyInput({ label, value, onChange, hideLabel, placeholder, allowNegative, className = "", unit = "€" }: Props) {
   const id = useId();
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
@@ -33,7 +35,7 @@ export function MoneyInput({ label, value, onChange, hideLabel, placeholder, all
           className="cf-input pr-9 text-right"
         />
         <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted">
-          €
+          {unit}
         </span>
       </div>
     </div>

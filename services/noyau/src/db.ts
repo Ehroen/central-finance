@@ -1,13 +1,12 @@
 // Base SQLite du service noyau (fichier data/central-finance.db, l'ancienne base unique).
-// Le noyau garde ce qui n'est pas encore découpé en services : taux, fiches d'aide et
-// journal de l'assistant. Les comptes (patrimoine), les membres (identite), le budget
+// Le noyau garde ce qui n'est pas encore découpé en services : fiches d'aide et journal
+// de l'assistant. Les comptes (patrimoine), les membres (identite), le budget
 // (budget) et les biens (immobilier) ont leur service : leurs anciennes tables ne sont plus que lues, une fois,
 // pour la reprise (loadLegacy…).
 
 import { dataFile } from "@cf/service-kit";
 import { getMeta as readMeta, openDatabase, type Db } from "@cf/service-kit/db";
 import type { CommunePrice } from "@cf/domain/estimation";
-import { REGULATED, RATES_AS_OF } from "@cf/domain/regulated-rates";
 import type { Account, BudgetCategory, BudgetData, Data, Goal, Member, PropertyDetails, Subscription, Transaction } from "@cf/domain/types";
 import { KNOWLEDGE } from "./knowledge";
 import { MIGRATIONS } from "./migrations";
@@ -25,16 +24,12 @@ export function db(): Db {
   return opened;
 }
 
-/** Taux réglementés et fiches d'aide : toujours alignés sur le code. */
+/** Fiches d'aide : toujours alignées sur le code. */
 function syncReferenceData(conn: Db) {
-  const rate = conn.prepare(
-    "INSERT INTO regulated_rates (kind, label, rate, ceiling, effective_from) VALUES (?, ?, ?, ?, ?) ON CONFLICT(kind) DO UPDATE SET label = excluded.label, rate = excluded.rate, ceiling = excluded.ceiling, effective_from = excluded.effective_from",
-  );
   const doc = conn.prepare(
     "INSERT INTO knowledge_docs (slug, title, body, tags, source) VALUES (?, ?, ?, ?, ?) ON CONFLICT(slug) DO UPDATE SET title = excluded.title, body = excluded.body, tags = excluded.tags, source = excluded.source, updated_at = datetime('now') WHERE knowledge_docs.body <> excluded.body OR knowledge_docs.title <> excluded.title OR knowledge_docs.tags <> excluded.tags",
   );
   conn.transaction(() => {
-    for (const [kind, r] of Object.entries(REGULATED)) rate.run(kind, r.label, r.rate, r.ceiling, RATES_AS_OF);
     for (const k of KNOWLEDGE) doc.run(k.slug, k.title, k.body, k.tags, k.source ?? null);
   })();
 }

@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { formatEuro, formatMonthLong } from "@cf/domain/format";
+import { formatEuro, formatMonthLong, formatRate } from "@cf/domain/format";
 import { accountsFor, balanceAt, latestMonth, previousMonth, valueAt } from "@cf/domain/portfolio";
-import { REGULATED } from "@cf/domain/regulated-rates";
+import { REGULATED_LABELS } from "@cf/domain/advice";
 import { useStore } from "@/lib/store";
 import { CATEGORY_LABELS, CATEGORY_ORDER, type Account } from "@cf/domain/types";
 import { EvolutionChart } from "@/components/dashboard/evolution-chart";
@@ -94,12 +94,12 @@ export function Comptes() {
 }
 
 function AccountDetail({ account, month, onClose }: { account: Account; month: string; onClose: () => void }) {
-  const { deleteAccount, isAdmin, me } = useStore();
+  const { deleteAccount, isAdmin, me, advice } = useStore();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const series = account.statements.map((s) => ({ date: s.date, value: s.balance }));
   const canEdit = isAdmin || account.owners.some((o) => o.memberId === me.id);
-  const regulated = account.regulated ? REGULATED[account.regulated] : null;
+  const regulated = account.regulated ? { label: REGULATED_LABELS[account.regulated], ...advice.current.rates[account.regulated] } : null;
   const fill = regulated ? Math.min(1, balanceAt(account, month) / regulated.ceiling) : null;
 
   return (
@@ -112,7 +112,7 @@ function AccountDetail({ account, month, onClose }: { account: Account; month: s
             <div className="flex flex-col gap-2">
               <div className="flex justify-between text-[13px] text-muted">
                 <span>
-                  {regulated.label} à {new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 1 }).format(regulated.rate)}
+                  {regulated.label} à {formatRate(regulated.rate)}
                 </span>
                 <span>
                   {formatEuro(balanceAt(account, month))} sur {formatEuro(regulated.ceiling)}
