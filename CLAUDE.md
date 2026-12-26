@@ -6,7 +6,8 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 
 - `npm install` puis `npm run dev` à la racine : site sur http://localhost:3000, passerelle 4000, patrimoine 4002, noyau 4009.
 - Pas de mise en ligne pour l'instant : on teste en local uniquement.
-- Vérifications : `npm run typecheck`, `npm run lint`, `npm run build`, `npm test -w @cf/patrimoine`.
+- Vérifications : `npm run check` (types, lint, tests, build) et `npm run e2e` (Playwright, `tests/e2e/`, ports 3000 et 400x libres). Un seul paquet : `npm test -w @cf/patrimoine`.
+- Toute nouvelle action de `packages/domain` a son test dans `packages/domain/test/actions.test.ts` (sinon les types échouent).
 - Assistant « Poser une question » : `ant auth login`, ou `ANTHROPIC_API_KEY` dans `.env.local` à la racine (lu par les services au démarrage).
 
 ## Architecture (microservices, voir README)

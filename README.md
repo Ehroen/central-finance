@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, patrimoine 4002, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`.
+Puis ouvrir http://localhost:3000. `npm run dev` lance le site et les services ensemble (passerelle 4000, patrimoine 4002, noyau 4009). Pour tout lancer en conteneurs à la place : `docker compose up --build`. Les conteneurs ont leurs propres données, séparées du dossier `data/` ; elles survivent à `docker compose down`.
 
 ## Architecture : un composant par domaine
 
@@ -30,7 +30,15 @@ Le site Next.js ne contient que les écrans. Tout `/api/…` part vers la passer
 
 Le noyau sera découpé en services `identite`, `budget`, `immobilier`, `conseil` et `assistant`. Une nouvelle fonctionnalité se développe dans le service de son domaine : action ou type dans `packages/domain`, règle et route dans le service, écran dans `apps/web`.
 
-Tests du service patrimoine : `npm test -w @cf/patrimoine`.
+## Vérifier avant de pousser
+
+```bash
+npm run check                     # types, lint, tests de chaque service, build du site
+npx playwright install chromium   # une seule fois : le navigateur des tests
+npm run e2e                       # le vrai site dans un navigateur, sur une base jetable
+```
+
+`npm run e2e` utilise les mêmes ports que l'appli : arrêter `npm run dev` (ou Docker) avant. Il ne touche jamais au dossier `data/`. Un seul service : `npm test -w @cf/patrimoine`. GitHub lance les deux commandes à chaque push (`.github/workflows/ci.yml`).
 
 ## Où en est le projet
 
