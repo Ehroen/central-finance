@@ -27,5 +27,6 @@ Application des finances de la famille (comptes, livrets, placements, immobilier
 
 ## Façon de travailler
 
-- Le propriétaire (Matthieu, admin du foyer) ne veut pas valider chaque tâche : avancer, committer en français et pousser sur `main`.
+- Le propriétaire (Matthieu, admin du foyer) ne veut pas valider chaque tâche : avancer et committer en français.
+- Feuille de route : `docs/plan-v1.md`. Une branche par phase (`v1/phase-N-nom`), poussée sur GitHub ; **ne pas fusionner dans `main`** : Matthieu fusionne lui-même (il apprend). Donner la commande de fusion à la fin.
 - La connexion « Connecté en tant que » est encore simulée (en-tête `x-cf-member`) : pas une vraie sécurité avant le service `identite`.
