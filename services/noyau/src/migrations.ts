@@ -180,4 +180,26 @@ CREATE TABLE app_meta (
 );
 `,
   },
+  {
+    version: 2,
+    name: "objectifs liés aux comptes du service patrimoine",
+    // Les comptes ont quitté cette base : la clé étrangère goals.account_id refusait
+    // tout objectif lié à un compte. SQLite ne sait pas retirer une clé étrangère,
+    // on recopie donc la table.
+    sql: `
+CREATE TABLE goals_new (
+  id         TEXT PRIMARY KEY,
+  member_id  TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  target     REAL NOT NULL CHECK (target > 0),
+  saved      REAL NOT NULL DEFAULT 0,
+  account_id TEXT, -- compte du service patrimoine
+  deadline   TEXT
+);
+INSERT INTO goals_new (id, member_id, name, target, saved, account_id, deadline)
+  SELECT id, member_id, name, target, saved, account_id, deadline FROM goals ORDER BY rowid;
+DROP TABLE goals;
+ALTER TABLE goals_new RENAME TO goals;
+`,
+  },
 ];
